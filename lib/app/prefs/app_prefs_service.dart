@@ -5,6 +5,7 @@ import '../../biz/watchlist/db/watchlist_database.dart';
 /// 应用级偏好（与自选共用 SQLite app_prefs）
 class AppPrefsService {
   static const deepseekApiKey = 'deepseek_api_key';
+  static const appSkin = 'app_skin';
 
   Future<String?> getString(String key) async {
     final db = await WatchlistDatabase.instance();
@@ -44,4 +45,8 @@ class AppPrefsService {
       await setString(deepseekApiKey, trimmed);
     }
   }
+
+  Future<String?> loadAppSkin() => getString(appSkin);
+
+  Future<void> saveAppSkin(String id) => setString(appSkin, id);
 }
