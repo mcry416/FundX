@@ -12,6 +12,7 @@ class FundDetailState {
     this.period = ChartPeriod.intraday,
     this.periodPoints = const {},
     this.chartLoading = false,
+    this.holdingsLoading = false,
     this.error,
     this.bottomTab = FundDetailBottomTab.holdings,
     this.news = const [],
@@ -20,7 +21,14 @@ class FundDetailState {
     this.yesterdayChangePercent,
   });
 
-  factory FundDetailState.initial() => const FundDetailState(loading: true);
+  /// 无任何可展示估值时才全屏 loading；有缓存估值则直接出壳
+  factory FundDetailState.initial({FundValuation? cachedValuation}) =>
+      FundDetailState(
+        loading: cachedValuation == null,
+        valuation: cachedValuation,
+        chartLoading: true,
+        holdingsLoading: true,
+      );
 
   final bool loading;
   final FundValuation? valuation;
@@ -29,6 +37,7 @@ class FundDetailState {
   final ChartPeriod period;
   final Map<ChartPeriod, List<NavPoint>> periodPoints;
   final bool chartLoading;
+  final bool holdingsLoading;
   final String? error;
   final FundDetailBottomTab bottomTab;
   final List<NewsItem> news;
@@ -49,6 +58,7 @@ class FundDetailState {
     ChartPeriod? period,
     Map<ChartPeriod, List<NavPoint>>? periodPoints,
     bool? chartLoading,
+    bool? holdingsLoading,
     String? error,
     bool clearError = false,
     FundDetailBottomTab? bottomTab,
@@ -66,6 +76,7 @@ class FundDetailState {
       period: period ?? this.period,
       periodPoints: periodPoints ?? this.periodPoints,
       chartLoading: chartLoading ?? this.chartLoading,
+      holdingsLoading: holdingsLoading ?? this.holdingsLoading,
       error: clearError ? null : (error ?? this.error),
       bottomTab: bottomTab ?? this.bottomTab,
       news: news ?? this.news,

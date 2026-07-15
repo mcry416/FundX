@@ -66,19 +66,16 @@ class FundDetailService {
         FundValuation valuation,
         List<IntradayPoint> intraday,
         FundHoldingsSnapshot holdings,
-        List<NavPoint> month1,
       })> fetchBootstrap(String code) async {
     final results = await Future.wait([
       fetchValuation(code),
       fetchIntraday(code),
       fetchHoldings(code),
-      fetchChartPoints(code, ChartPeriod.month1),
     ]);
     return (
       valuation: results[0] as FundValuation,
       intraday: results[1] as List<IntradayPoint>,
       holdings: results[2] as FundHoldingsSnapshot,
-      month1: results[3] as List<NavPoint>,
     );
   }
 }

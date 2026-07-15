@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../common/models/fund_models.dart';
 import '../../../common/util/fund_log.dart';
 import '../../../data/core/fund_data_exception.dart';
+import '../../watchlist/data/watchlist_notifier.dart';
 import '../service/fund_detail_service.dart';
 import 'fund_detail_state.dart';
 
@@ -16,48 +17,105 @@ class FundDetailNotifier extends Notifier<FundDetailState> {
 
   FundDetailService get _service => ref.read(fundDetailServiceProvider);
 
+  int _loadGen = 0;
+
   @override
   FundDetailState build() {
-    Future.microtask(load);
-    return FundDetailState.initial();
+    // 列表页已有估值 → 详情先进壳，避免白屏转圈
+    final cached = ref.read(watchlistProvider).valuationOf(code);
+    Future.microtask(() => load(isRefresh: false));
+    return FundDetailState.initial(cachedValuation: cached);
   }
 
-  Future<void> load() async {
-    FundLog.i('fundDetail load code=$code');
-    state = state.copyWith(loading: true, clearError: true);
+  /// [isRefresh] 下拉/按钮刷新时强制跑完整链路；首次进入走分阶段加载
+  Future<void> load({bool isRefresh = true}) async {
+    final gen = ++_loadGen;
+    FundLog.i('fundDetail load code=$code refresh=$isRefresh');
+
+    final hasShell = state.valuation != null;
+    state = state.copyWith(
+      loading: !hasShell,
+      chartLoading: true,
+      holdingsLoading: true,
+      clearError: true,
+    );
+
     try {
-      final data = await _service.fetchBootstrap(code);
-      state = FundDetailState(
+      // 估值 / 分时 / 持仓并行发起，但估值先落地可提前出报价板
+      final valuationFut = _service.fetchValuation(code);
+      final intradayFut = _service.fetchIntraday(code);
+      final holdingsFut = _service.fetchHoldings(code);
+
+      // —— 阶段 1：估值 ——
+      try {
+        final valuation = await valuationFut;
+        if (gen != _loadGen) return;
+        state = state.copyWith(
+          loading: false,
+          valuation: valuation,
+        );
+      } catch (e, st) {
+        FundLog.e('fundDetail valuation failed', error: e, stack: st);
+        if (!hasShell) rethrow;
+        // 有缓存壳：估值刷新失败不整页挂掉
+        if (gen != _loadGen) return;
+        state = state.copyWith(loading: false);
+      }
+
+      // 让出一帧，先画报价板，再灌图表/持仓，减轻进场卡顿
+      await Future<void>.delayed(Duration.zero);
+      if (gen != _loadGen) return;
+
+      // —— 阶段 2：分时 + 持仓（不再预拉近1月净值，默认看分时）——
+      final secondary = await Future.wait([
+        intradayFut.catchError((Object e, StackTrace st) {
+          FundLog.e('fundDetail intraday failed', error: e, stack: st);
+          return const <IntradayPoint>[];
+        }),
+        holdingsFut.catchError((Object e, StackTrace st) {
+          FundLog.e('fundDetail holdings failed', error: e, stack: st);
+          return const FundHoldingsSnapshot(items: []);
+        }),
+      ]);
+      if (gen != _loadGen) return;
+
+      state = state.copyWith(
         loading: false,
-        valuation: data.valuation,
-        intraday: data.intraday,
-        holdings: data.holdings,
-        period: ChartPeriod.intraday,
-        periodPoints: {
-          ChartPeriod.month1: data.month1,
-        },
-        bottomTab: state.bottomTab,
-        news: state.news,
-        newsLoading: false,
-        yesterdayChangePercent: state.yesterdayChangePercent,
+        intraday: secondary[0] as List<IntradayPoint>,
+        holdings: secondary[1] as FundHoldingsSnapshot,
+        chartLoading: false,
+        holdingsLoading: false,
       );
+
       FundLog.i(
-        'fundDetail load ok intraday=${data.intraday.length} '
-        'holdings=${data.holdings.items.length} month1=${data.month1.length}',
+        'fundDetail load ok intraday=${state.intraday.length} '
+        'holdings=${state.holdings.items.length}',
       );
-      Future.microtask(loadNews);
+
+      // 昨日涨跌 / 新闻：后台轻量补；新闻仅在已切到新闻 Tab 或刷新时拉
       Future.microtask(_loadYesterdayChange);
+      if (isRefresh && state.bottomTab == FundDetailBottomTab.news) {
+        Future.microtask(loadNews);
+      }
     } catch (e, st) {
+      if (gen != _loadGen) return;
       FundLog.e('fundDetail load failed', error: e, stack: st);
-      state = FundDetailState(
+      state = state.copyWith(
         loading: false,
+        chartLoading: false,
+        holdingsLoading: false,
         error: e is FundApiException ? e.message : e.toString(),
-        bottomTab: state.bottomTab,
       );
     }
   }
 
   Future<void> _loadYesterdayChange() async {
+    // 列表页已有昨日涨跌则跳过请求
+    final fromList = ref.read(watchlistProvider).yesterdayChangeOf(code);
+    if (fromList != null) {
+      state = state.copyWith(yesterdayChangePercent: fromList);
+      return;
+    }
     try {
       final chg = await _service.fetchYesterdayChangePercent(code);
       state = state.copyWith(yesterdayChangePercent: chg);

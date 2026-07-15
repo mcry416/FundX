@@ -30,6 +30,18 @@ class _FundDetailPageState extends ConsumerState<FundDetailPage> {
   /// 图表滑动预览；null 表示展示最新估值
   NavPoint? _scrubPoint;
 
+  /// 进页第一帧只画报价板，下一帧再挂图表/列表，摊薄布局压力
+  var _mountHeavy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() => _mountHeavy = true);
+    });
+  }
+
   Future<void> _editPosition(BuildContext context, WatchFund current) async {
     final result = await showPositionEditDialog(
       context: context,
@@ -90,12 +102,15 @@ class _FundDetailPageState extends ConsumerState<FundDetailPage> {
         : market.trend(isUp);
     final onBar = barColor == null ? null : market.onTrend;
 
-    // 切换周期时清除滑动预览
     ref.listen(fundDetailProvider(fund.code).select((s) => s.period), (_, _) {
       if (_scrubPoint != null) {
         setState(() => _scrubPoint = null);
       }
     });
+
+    final showShell = state.valuation != null;
+    final showFullScreenLoading = state.loading && !showShell;
+    final showFullScreenError = state.error != null && !showShell;
 
     return Scaffold(
       appBar: AppBar(
@@ -128,14 +143,16 @@ class _FundDetailPageState extends ConsumerState<FundDetailPage> {
             icon: const Icon(Icons.auto_awesome),
           ),
           IconButton(
-            onPressed: state.loading ? null : notifier.load,
+            onPressed: state.loading && !showShell
+                ? null
+                : () => notifier.load(isRefresh: true),
             icon: const Icon(Icons.refresh),
           ),
         ],
       ),
-      body: state.loading
+      body: showFullScreenLoading
           ? const Center(child: CircularProgressIndicator())
-          : state.error != null
+          : showFullScreenError
               ? Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24),
@@ -146,63 +163,85 @@ class _FundDetailPageState extends ConsumerState<FundDetailPage> {
                         const SizedBox(height: 16),
                         Text(state.error!, textAlign: TextAlign.center),
                         const SizedBox(height: 12),
-                        FilledButton(onPressed: notifier.load, child: const Text('重试')),
+                        FilledButton(
+                          onPressed: () => notifier.load(isRefresh: true),
+                          child: const Text('重试'),
+                        ),
                       ],
                     ),
                   ),
                 )
               : RefreshIndicator(
-                  onRefresh: () async {
-                    await notifier.load();
-                  },
+                  onRefresh: () => notifier.load(isRefresh: true),
                   child: CustomScrollView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     slivers: [
                       if (state.valuation != null)
                         SliverToBoxAdapter(
-                          child: FundQuoteBoard(
-                            valuation: state.valuation!,
-                            positionAmount: watchFund.positionAmount,
-                            costAmount: watchFund.costAmount,
-                            yesterdayChangePercent: state.yesterdayChangePercent ??
-                                ref.watch(watchlistProvider).yesterdayChangeOf(watchFund.code),
-                            scrubNav: scrub?.value,
-                            scrubChangePercent: scrub?.changePercent,
-                            onEditPosition: () => _editPosition(context, watchFund),
-                            onOpenAiChat: () =>
-                                _openAiChat(context, watchFund, state.valuation),
+                          child: RepaintBoundary(
+                            child: FundQuoteBoard(
+                              valuation: state.valuation!,
+                              positionAmount: watchFund.positionAmount,
+                              costAmount: watchFund.costAmount,
+                              yesterdayChangePercent:
+                                  state.yesterdayChangePercent ??
+                                      ref
+                                          .watch(watchlistProvider)
+                                          .yesterdayChangeOf(watchFund.code),
+                              scrubNav: scrub?.value,
+                              scrubChangePercent: scrub?.changePercent,
+                              onEditPosition: () =>
+                                  _editPosition(context, watchFund),
+                              onOpenAiChat: () => _openAiChat(
+                                context,
+                                watchFund,
+                                state.valuation,
+                              ),
+                            ),
                           ),
                         ),
-                      SliverToBoxAdapter(
-                        child: FundChartSection(
-                          fund: watchFund,
-                          period: state.period,
-                          intraday: state.intraday,
-                          navPoints: state.activeNavPoints,
-                          chartLoading: state.chartLoading,
-                          onSelectPeriod: notifier.selectPeriod,
-                          onScrub: _onScrub,
-                        ),
-                      ),
-                      SliverPersistentHeader(
-                        pinned: true,
-                        delegate: FundDetailTabsHeaderDelegate(
-                          tab: state.bottomTab,
-                          onSelect: notifier.selectBottomTab,
-                          holdingsCount: state.holdings.items.length,
-                          newsCount: state.news.length,
-                          reportDate: state.holdings.reportDate,
-                        ),
-                      ),
-                      if (state.bottomTab == FundDetailBottomTab.holdings)
-                        ..._holdingsSlivers(state)
-                      else
+                      if (_mountHeavy) ...[
                         SliverToBoxAdapter(
-                          child: FundNewsList(
-                            items: state.news,
-                            loading: state.newsLoading,
-                            error: state.newsError,
-                            onRetry: notifier.loadNews,
+                          child: RepaintBoundary(
+                            child: FundChartSection(
+                              fund: watchFund,
+                              period: state.period,
+                              intraday: state.intraday,
+                              navPoints: state.activeNavPoints,
+                              chartLoading: state.chartLoading,
+                              onSelectPeriod: notifier.selectPeriod,
+                              onScrub: _onScrub,
+                            ),
+                          ),
+                        ),
+                        SliverPersistentHeader(
+                          pinned: true,
+                          delegate: FundDetailTabsHeaderDelegate(
+                            tab: state.bottomTab,
+                            onSelect: notifier.selectBottomTab,
+                            holdingsCount: state.holdings.items.length,
+                            newsCount: state.news.length,
+                            reportDate: state.holdings.reportDate,
+                          ),
+                        ),
+                        if (state.bottomTab == FundDetailBottomTab.holdings)
+                          ..._holdingsSlivers(state)
+                        else
+                          SliverToBoxAdapter(
+                            child: FundNewsList(
+                              items: state.news,
+                              loading: state.newsLoading,
+                              error: state.newsError,
+                              onRetry: notifier.loadNews,
+                            ),
+                          ),
+                      ] else
+                        const SliverToBoxAdapter(
+                          child: SizedBox(
+                            height: 220,
+                            child: Center(
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
                           ),
                         ),
                     ],
@@ -212,6 +251,16 @@ class _FundDetailPageState extends ConsumerState<FundDetailPage> {
   }
 
   List<Widget> _holdingsSlivers(FundDetailState state) {
+    if (state.holdingsLoading && state.holdings.isEmpty) {
+      return [
+        const SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.all(32),
+            child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+          ),
+        ),
+      ];
+    }
     if (state.holdings.isEmpty) {
       return [
         SliverToBoxAdapter(
