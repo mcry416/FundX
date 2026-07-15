@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../app/theme/app_text_styles.dart';
 import '../../../common/models/fund_models.dart';
+import '../../../common/theme/market_colors.dart';
 import '../util/fund_detail_util.dart';
 
 class NavLineChart extends StatelessWidget {
@@ -23,7 +24,7 @@ class NavLineChart extends StatelessWidget {
     final maxY = values.reduce((a, b) => a > b ? a : b);
     final pad = ((maxY - minY) * 0.08).clamp(0.001, 999.0);
     final up = points.last.value >= points.first.value;
-    final color = FundDetailUtil.trendColor(up);
+    final color = MarketColors.of(context).trend(up);
 
     final spots = <FlSpot>[
       for (var i = 0; i < points.length; i++) FlSpot(i.toDouble(), points[i].value),

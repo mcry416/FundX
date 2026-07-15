@@ -1,5 +1,3 @@
-import 'package:flutter/material.dart';
-
 import '../../../common/models/fund_models.dart';
 
 class FundDetailUtil {
@@ -33,9 +31,6 @@ class FundDetailUtil {
   }
 
   static String formatWeight(double value) => '${value.toStringAsFixed(2)}%';
-
-  static Color trendColor(bool isUp) =>
-      isUp ? const Color(0xFFE53935) : const Color(0xFF43A047);
 
   static String metaLine(FundValuation v) {
     final est = v.estimateTime.isEmpty ? '--' : v.estimateTime;

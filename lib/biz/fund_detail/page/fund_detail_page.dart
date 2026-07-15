@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_text_styles.dart';
 import '../../../common/models/fund_models.dart';
+import '../../../common/theme/market_colors.dart';
 import '../data/fund_detail_notifier.dart';
 import '../widget/fund_chart_section.dart';
 import '../widget/fund_holdings_section.dart';
@@ -17,18 +19,31 @@ class FundDetailPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(fundDetailProvider(fund.code));
     final notifier = ref.read(fundDetailProvider(fund.code).notifier);
+    final market = MarketColors.of(context);
+    final isUp = state.valuation?.isUp ?? true;
+    final barColor = state.valuation == null ? null : market.trend(isUp);
+    final onBar = barColor == null ? null : market.onTrend;
 
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: barColor,
+        foregroundColor: onBar,
+        systemOverlayStyle:
+            barColor == null ? null : SystemUiOverlayStyle.light,
+        iconTheme: onBar == null ? null : IconThemeData(color: onBar),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(fund.name, style: AppTextStyles.title()),
+            Text(
+              fund.name,
+              style: AppTextStyles.title(color: onBar),
+            ),
             Text(
               fund.code,
               style: AppTextStyles.code(
                 fontSize: 12,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                color: onBar?.withValues(alpha: 0.85) ??
+                    Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ],

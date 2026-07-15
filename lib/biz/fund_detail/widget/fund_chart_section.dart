@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_text_styles.dart';
 import '../../../common/models/fund_models.dart';
+import '../../../common/theme/market_colors.dart';
 import '../util/fund_detail_util.dart';
 import 'fund_chart_landscape_page.dart';
 import 'nav_line_chart.dart';
@@ -31,7 +32,7 @@ class FundChartSection extends StatelessWidget {
         : FundDetailUtil.rangeChangePercent(navPoints);
     final accent = rangeChg == null
         ? Colors.grey
-        : FundDetailUtil.trendColor(rangeChg >= 0);
+        : MarketColors.of(context).trendOf(rangeChg);
 
     return Container(
       color: Theme.of(context).colorScheme.surface,

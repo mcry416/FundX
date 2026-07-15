@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../app/theme/app_text_styles.dart';
 import '../../../common/models/fund_models.dart';
+import '../../../common/theme/market_colors.dart';
 import '../util/fund_detail_util.dart';
 import 'nav_line_chart.dart';
 
@@ -52,7 +53,7 @@ class _FundChartLandscapePageState extends State<FundChartLandscapePage> {
         : FundDetailUtil.rangeChangePercent(widget.navPoints);
     final accent = rangeChg == null
         ? Theme.of(context).colorScheme.onSurface
-        : FundDetailUtil.trendColor(rangeChg >= 0);
+        : MarketColors.of(context).trendOf(rangeChg);
 
     return Scaffold(
       body: SafeArea(

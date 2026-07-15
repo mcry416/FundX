@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_text_styles.dart';
 import '../../../common/models/fund_models.dart';
+import '../../../common/theme/market_colors.dart';
 import '../util/fund_detail_util.dart';
 
 /// 顶部报价板
@@ -12,7 +13,7 @@ class FundQuoteBoard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = FundDetailUtil.trendColor(valuation.isUp);
+    final accent = MarketColors.of(context).trend(valuation.isUp);
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
 
     return Container(

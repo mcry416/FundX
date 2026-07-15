@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_text_styles.dart';
 import '../../../common/models/fund_models.dart';
+import '../../../common/theme/market_colors.dart';
 import '../util/fund_detail_util.dart';
 
 class FundHoldingsHeaderDelegate extends SliverPersistentHeaderDelegate {
@@ -65,7 +66,7 @@ class FundHoldingTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final chg = holding.changePercent;
-    final accent = chg == null ? null : FundDetailUtil.trendColor(chg >= 0);
+    final accent = chg == null ? null : MarketColors.of(context).trendOf(chg);
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
 
     return ListTile(

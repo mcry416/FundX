@@ -1,5 +1,3 @@
-import 'package:flutter/material.dart';
-
 import '../../../common/models/fund_models.dart';
 
 /// 页面业务：校验输入、格式化输出
@@ -25,9 +23,6 @@ class WatchlistUtil {
   }
 
   static String formatNav(double value) => value.toStringAsFixed(4);
-
-  static Color trendColor(bool isUp) =>
-      isUp ? const Color(0xFFE53935) : const Color(0xFF43A047);
 
   static String valuationSubtitle(FundValuation v) {
     final time = v.estimateTime.isEmpty ? v.navDate : v.estimateTime;
