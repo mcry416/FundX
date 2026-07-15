@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../util/watchlist_util.dart';
+
 class AddFundDialog extends StatefulWidget {
   const AddFundDialog({super.key});
 
@@ -19,12 +21,12 @@ class _AddFundDialogState extends State<AddFundDialog> {
   }
 
   void _submit() {
-    final code = _controller.text.trim();
-    if (!RegExp(r'^\d{6}$').hasMatch(code)) {
-      setState(() => _error = '请输入 6 位基金代码，例如 110022');
+    final error = WatchlistUtil.validateFundCode(_controller.text);
+    if (error != null) {
+      setState(() => _error = error);
       return;
     }
-    Navigator.of(context).pop(code);
+    Navigator.of(context).pop(WatchlistUtil.normalizeCode(_controller.text));
   }
 
   @override

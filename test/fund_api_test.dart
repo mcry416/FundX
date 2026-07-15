@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:fund_x/services/fund_api.dart';
+import 'package:fund_x/app/service/fund_api.dart';
 
 void main() {
   final api = FundApi();
@@ -20,12 +20,15 @@ void main() {
   test('fetch nav history for 110022', () async {
     final points = await api.fetchNavHistory('110022', pages: 1, perPage: 10);
     expect(points.length, greaterThanOrEqualTo(3));
-    expect(points.first.date.isBefore(points.last.date) || points.first.date.isAtSameMomentAs(points.last.date), isTrue);
+    expect(
+      points.first.date.isBefore(points.last.date) ||
+          points.first.date.isAtSameMomentAs(points.last.date),
+      isTrue,
+    );
   }, timeout: const Timeout(Duration(seconds: 20)));
 
   test('fetch intraday series for 110022', () async {
     final points = await api.fetchIntraday('110022');
-    // 交易时段通常有数据；若休市也可能为空，至少不应抛错
     expect(points, isA<List>());
     if (points.isNotEmpty) {
       expect(points.first.value, greaterThan(0));

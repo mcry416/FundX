@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
-import '../models/fund_models.dart';
-import '../utils/fund_log.dart';
+import '../../common/models/fund_models.dart';
+import '../../common/util/fund_log.dart';
 
 class FundApiException implements Exception {
   FundApiException(this.message);

@@ -2,7 +2,8 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../models/fund_models.dart';
+import '../../../common/models/fund_models.dart';
+import '../util/fund_detail_util.dart';
 
 class NavLineChart extends StatelessWidget {
   const NavLineChart({super.key, required this.points, this.isIntraday = false});
@@ -21,7 +22,7 @@ class NavLineChart extends StatelessWidget {
     final maxY = values.reduce((a, b) => a > b ? a : b);
     final pad = ((maxY - minY) * 0.08).clamp(0.001, 999.0);
     final up = points.last.value >= points.first.value;
-    final color = up ? const Color(0xFFE53935) : const Color(0xFF43A047);
+    final color = FundDetailUtil.trendColor(up);
 
     final spots = <FlSpot>[
       for (var i = 0; i < points.length; i++) FlSpot(i.toDouble(), points[i].value),
@@ -66,7 +67,9 @@ class NavLineChart extends StatelessWidget {
               getTitlesWidget: (value, meta) {
                 final i = value.round();
                 if (i < 0 || i >= points.length) return const SizedBox.shrink();
-                if (i != 0 && i != points.length - 1 && i % ((points.length / 4).ceil()) != 0) {
+                if (i != 0 &&
+                    i != points.length - 1 &&
+                    i % ((points.length / 4).ceil()) != 0) {
                   return const SizedBox.shrink();
                 }
                 return Text(
@@ -131,24 +134,9 @@ class IntradayLineChart extends StatelessWidget {
     if (points.length < 2) {
       return const Center(child: Text('暂无分时估值（非交易时段或接口无数据）'));
     }
-
-    final now = DateTime.now();
-    final asNav = [
-      for (final p in points)
-        NavPoint(
-          date: _parseTodayTime(now, p.time),
-          value: p.value,
-          changePercent: p.changePercent,
-        ),
-    ];
-    return NavLineChart(points: asNav, isIntraday: true);
-  }
-
-  DateTime _parseTodayTime(DateTime now, String hhmm) {
-    final parts = hhmm.split(':');
-    if (parts.length < 2) return now;
-    final h = int.tryParse(parts[0]) ?? 0;
-    final m = int.tryParse(parts[1]) ?? 0;
-    return DateTime(now.year, now.month, now.day, h, m);
+    return NavLineChart(
+      points: FundDetailUtil.intradayToNavPoints(points),
+      isIntraday: true,
+    );
   }
 }
