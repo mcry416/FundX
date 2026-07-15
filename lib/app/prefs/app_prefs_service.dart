@@ -1,0 +1,47 @@
+import 'package:sqflite/sqflite.dart';
+
+import '../../biz/watchlist/db/watchlist_database.dart';
+
+/// 应用级偏好（与自选共用 SQLite app_prefs）
+class AppPrefsService {
+  static const deepseekApiKey = 'deepseek_api_key';
+
+  Future<String?> getString(String key) async {
+    final db = await WatchlistDatabase.instance();
+    final rows = await db.query(
+      'app_prefs',
+      where: 'key = ?',
+      whereArgs: [key],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final v = rows.first['value'] as String?;
+    if (v == null || v.isEmpty) return null;
+    return v;
+  }
+
+  Future<void> setString(String key, String value) async {
+    final db = await WatchlistDatabase.instance();
+    await db.insert(
+      'app_prefs',
+      {'key': key, 'value': value},
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> remove(String key) async {
+    final db = await WatchlistDatabase.instance();
+    await db.delete('app_prefs', where: 'key = ?', whereArgs: [key]);
+  }
+
+  Future<String?> loadDeepseekApiKey() => getString(deepseekApiKey);
+
+  Future<void> saveDeepseekApiKey(String? key) async {
+    final trimmed = key?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      await remove(deepseekApiKey);
+    } else {
+      await setString(deepseekApiKey, trimmed);
+    }
+  }
+}

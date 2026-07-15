@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../about/page/about_page.dart';
+import '../../ai_chat/page/ai_chat_page.dart';
 import '../../debug_log/page/debug_log_page.dart';
 import '../../settings/page/settings_page.dart';
 import '../../watchlist/page/watchlist_page.dart';
@@ -40,6 +41,13 @@ class _MainPageState extends State<MainPage> {
     );
   }
 
+  void _openAiChat() {
+    Navigator.of(context).pop();
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const AiChatPage()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -48,6 +56,7 @@ class _MainPageState extends State<MainPage> {
         onSettings: _openSettings,
         onAbout: _openAbout,
         onDebugLog: _openDebugLog,
+        onAiChat: _openAiChat,
       ),
       body: WatchlistPage(onOpenDrawer: _openDrawer),
     );

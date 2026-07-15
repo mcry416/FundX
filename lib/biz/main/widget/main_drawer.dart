@@ -8,11 +8,13 @@ class MainDrawer extends StatelessWidget {
     required this.onSettings,
     required this.onAbout,
     required this.onDebugLog,
+    required this.onAiChat,
   });
 
   final VoidCallback onSettings;
   final VoidCallback onAbout;
   final VoidCallback onDebugLog;
+  final VoidCallback onAiChat;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +46,11 @@ class MainDrawer extends StatelessWidget {
               ),
             ),
             const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.auto_awesome),
+              title: Text('AI-智者咨金', style: AppTextStyles.title()),
+              onTap: onAiChat,
+            ),
             ListTile(
               leading: const Icon(Icons.settings_outlined),
               title: Text('设置', style: AppTextStyles.title()),
