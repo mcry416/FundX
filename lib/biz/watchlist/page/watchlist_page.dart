@@ -9,10 +9,12 @@ import '../../../common/theme/market_colors.dart';
 import '../../../common/util/fund_log.dart';
 import '../../../common/util/network_probe.dart';
 import '../../fund_detail/page/fund_detail_page.dart';
+import '../data/market_index_notifier.dart';
 import '../data/watchlist_notifier.dart';
 import '../util/watchlist_util.dart';
 import '../widget/add_fund_dialog.dart';
 import '../widget/fund_card.dart';
+import '../widget/market_index_marquee.dart';
 import '../widget/watchlist_empty.dart';
 
 class WatchlistPage extends ConsumerStatefulWidget {
@@ -33,6 +35,7 @@ class _WatchlistPageState extends ConsumerState<WatchlistPage> {
     _timer = Timer.periodic(const Duration(seconds: 60), (_) {
       if (!mounted) return;
       ref.read(watchlistProvider.notifier).refreshAll();
+      ref.read(marketIndexProvider.notifier).refresh();
     });
   }
 
@@ -185,7 +188,12 @@ class _WatchlistPageState extends ConsumerState<WatchlistPage> {
           ),
           IconButton(
             tooltip: '刷新估值',
-            onPressed: state.refreshing ? null : notifier.refreshAll,
+            onPressed: state.refreshing
+                ? null
+                : () {
+                    notifier.refreshAll();
+                    ref.read(marketIndexProvider.notifier).refresh();
+                  },
             icon: state.refreshing
                 ? const SizedBox(
                     width: 18,
@@ -195,6 +203,7 @@ class _WatchlistPageState extends ConsumerState<WatchlistPage> {
                 : const Icon(Icons.refresh),
           ),
         ],
+        bottom: const MarketIndexMarqueeBar(),
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: _addFund,
@@ -205,7 +214,12 @@ class _WatchlistPageState extends ConsumerState<WatchlistPage> {
           : state.funds.isEmpty
               ? WatchlistEmpty(onAdd: _addFund)
               : RefreshIndicator(
-                  onRefresh: notifier.refreshAll,
+                  onRefresh: () async {
+                    await Future.wait([
+                      notifier.refreshAll(),
+                      ref.read(marketIndexProvider.notifier).refresh(),
+                    ]);
+                  },
                   child: ListView.separated(
                     padding: const EdgeInsets.fromLTRB(12, 8, 12, 88),
                     itemCount: visible.length + (showProfitHeader ? 1 : 0),

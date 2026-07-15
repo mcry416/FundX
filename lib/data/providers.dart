@@ -2,12 +2,14 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'repository/fund_repository.dart';
+import 'repository/market_index_repository.dart';
 import 'source/eastmoney/eastmoney_client.dart';
 import 'source/eastmoney/eastmoney_fund_source.dart';
 import 'source/fundgz/fundgz_client.dart';
 import 'source/fundgz/fundgz_valuation_source.dart';
 import 'source/sina/sina_client.dart';
 import 'source/sina/sina_fund_source.dart';
+import 'source/tencent/tencent_index_client.dart';
 
 final dioProvider = Provider<Dio>((ref) {
   return Dio(
@@ -60,3 +62,11 @@ final fundRepositoryProvider = Provider<FundRepository>((ref) {
 
 /// 兼容旧命名
 final fundApiProvider = fundRepositoryProvider;
+
+final tencentIndexClientProvider = Provider<TencentIndexClient>((ref) {
+  return TencentIndexClient(ref.watch(dioProvider));
+});
+
+final marketIndexRepositoryProvider = Provider<MarketIndexRepository>((ref) {
+  return MarketIndexRepository(ref.watch(tencentIndexClientProvider));
+});
