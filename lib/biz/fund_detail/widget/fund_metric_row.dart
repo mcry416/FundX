@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/theme/app_text_styles.dart';
 import '../../../common/models/fund_models.dart';
 import '../util/fund_detail_util.dart';
 
@@ -47,7 +48,7 @@ class FundMetricRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(
             FundDetailUtil.metaLine(valuation),
-            style: TextStyle(
+            style: AppTextStyles.number(
               fontSize: 12,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
@@ -70,15 +71,11 @@ class _Metric extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+        Text(label, style: AppTextStyles.caption(color: Colors.grey)),
         const SizedBox(height: 4),
         Text(
           value,
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: color,
-          ),
+          style: AppTextStyles.metric(color: color),
         ),
       ],
     );

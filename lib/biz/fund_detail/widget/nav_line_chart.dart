@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../app/theme/app_text_styles.dart';
 import '../../../common/models/fund_models.dart';
 import '../util/fund_detail_util.dart';
 
@@ -54,7 +55,7 @@ class NavLineChart extends StatelessWidget {
               getTitlesWidget: (value, meta) {
                 return Text(
                   value.toStringAsFixed(3),
-                  style: const TextStyle(fontSize: 10, color: Colors.grey),
+                  style: AppTextStyles.chart(),
                 );
               },
             ),
@@ -74,7 +75,7 @@ class NavLineChart extends StatelessWidget {
                 }
                 return Text(
                   dateFmt.format(points[i].date),
-                  style: const TextStyle(fontSize: 10, color: Colors.grey),
+                  style: AppTextStyles.chart(),
                 );
               },
             ),
@@ -91,7 +92,7 @@ class NavLineChart extends StatelessWidget {
                     : DateFormat('yyyy-MM-dd').format(p.date);
                 return LineTooltipItem(
                   '$label\n${p.value.toStringAsFixed(4)}',
-                  const TextStyle(color: Colors.white, fontSize: 12),
+                  AppTextStyles.number(fontSize: 12, color: Colors.white),
                 );
               }).toList();
             },

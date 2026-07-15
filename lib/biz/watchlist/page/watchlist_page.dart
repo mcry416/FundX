@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/theme/app_text_styles.dart';
 import '../../../common/util/fund_log.dart';
 import '../../../common/util/network_probe.dart';
 import '../../fund_detail/page/fund_detail_page.dart';
@@ -76,7 +77,7 @@ class _WatchlistPageState extends ConsumerState<WatchlistPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Fund X'),
+        title: Text('Fund X', style: AppTextStyles.number(fontSize: 18, fontWeight: FontWeight.w600)),
         actions: [
           IconButton(
             tooltip: '刷新估值',

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/theme/app_text_styles.dart';
 import '../../../common/models/fund_models.dart';
 import '../data/fund_detail_notifier.dart';
 import '../widget/fund_metric_row.dart';
@@ -42,10 +43,10 @@ class _FundDetailPageState extends ConsumerState<FundDetailPage>
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.fund.name, style: const TextStyle(fontSize: 16)),
+            Text(widget.fund.name, style: AppTextStyles.title()),
             Text(
               widget.fund.code,
-              style: TextStyle(
+              style: AppTextStyles.code(
                 fontSize: 12,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
