@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_text_styles.dart';
+import '../../../common/widget/status_illustration.dart';
 
 class MainDrawer extends StatelessWidget {
   const MainDrawer({
@@ -27,20 +28,33 @@ class MainDrawer extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Row(
                 children: [
-                  Text(
-                    'Fund X',
-                    style: AppTextStyles.number(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  const StatusIllustration(
+                    kind: StatusIllustrationKind.done,
+                    width: 56,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '基金估值与自选',
-                    style: AppTextStyles.caption(color: scheme.onSurfaceVariant),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Fund X',
+                          style: AppTextStyles.number(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '基金估值与自选',
+                          style: AppTextStyles.caption(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),

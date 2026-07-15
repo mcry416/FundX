@@ -4,6 +4,22 @@ import 'package:flutter/widgets.dart';
 
 class Assets {
   Assets._();
+
+  static const $AssetsImagesGen images = $AssetsImagesGen();
+}
+
+class $AssetsImagesGen {
+  const $AssetsImagesGen();
+
+  final AssetGenImage commonDone = const AssetGenImage(
+    'assets/images/common_done.png',
+  );
+  final AssetGenImage commonEmotyData = const AssetGenImage(
+    'assets/images/common_emoty_data.png',
+  );
+  final AssetGenImage commonError = const AssetGenImage(
+    'assets/images/common_error.png',
+  );
 }
 
 class AssetGenImage {

@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../app/theme/app_text_styles.dart';
 import '../../../common/util/fund_log.dart';
+import '../../../common/widget/status_illustration.dart';
 
 class DebugLogPage extends StatefulWidget {
   const DebugLogPage({super.key});
@@ -124,9 +125,19 @@ class _DebugLogPageState extends State<DebugLogPage> {
                 final items = _visible(FundLog.entries);
                 if (items.isEmpty) {
                   return Center(
-                    child: Text(
-                      '暂无日志',
-                      style: AppTextStyles.caption(color: muted),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const StatusIllustration(
+                          kind: StatusIllustrationKind.empty,
+                          width: 140,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          '暂无日志',
+                          style: AppTextStyles.caption(color: muted),
+                        ),
+                      ],
                     ),
                   );
                 }

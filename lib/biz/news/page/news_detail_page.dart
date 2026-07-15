@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../../app/theme/app_text_styles.dart';
+import '../../../common/widget/status_illustration.dart';
 import '../../../data/news/models/news_item.dart';
 
 /// App 内新闻详情（WebView 展示原文）
@@ -117,6 +118,11 @@ class _NewsDetailPageState extends State<NewsDetailPage> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          const StatusIllustration(
+                            kind: StatusIllustrationKind.error,
+                            width: 140,
+                          ),
+                          const SizedBox(height: 16),
                           Text(
                             '页面加载失败\n$_error',
                             textAlign: TextAlign.center,

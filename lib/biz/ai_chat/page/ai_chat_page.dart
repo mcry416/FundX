@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/prefs/deepseek_api_key_provider.dart';
 import '../../../app/theme/app_text_styles.dart';
 import '../../../common/models/fund_models.dart';
+import '../../../common/widget/status_illustration.dart';
 import '../data/ai_chat_notifier.dart';
 import '../data/ai_chat_state.dart';
 import '../widget/advice_message_card.dart';
@@ -117,9 +118,19 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
           Expanded(
             child: state.messages.isEmpty
                 ? Center(
-                    child: Text(
-                      '正在准备…',
-                      style: AppTextStyles.caption(color: muted),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const StatusIllustration(
+                          kind: StatusIllustrationKind.done,
+                          width: 140,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          '正在准备…',
+                          style: AppTextStyles.caption(color: muted),
+                        ),
+                      ],
                     ),
                   )
                 : ListView.builder(

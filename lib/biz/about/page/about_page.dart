@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_text_styles.dart';
+import '../../../common/widget/status_illustration.dart';
 
 class AboutPage extends StatelessWidget {
   const AboutPage({super.key});
@@ -16,6 +17,11 @@ class AboutPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
         children: [
+          const StatusIllustration(
+            kind: StatusIllustrationKind.done,
+            width: 160,
+          ),
+          const SizedBox(height: 20),
           Text(
             'Fund X',
             textAlign: TextAlign.center,

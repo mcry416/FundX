@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme/app_text_styles.dart';
 import '../../../common/models/fund_models.dart';
 import '../../../common/theme/market_colors.dart';
+import '../../../common/widget/status_illustration.dart';
 import '../../ai_chat/page/ai_chat_page.dart';
 import '../../news/widget/fund_news_list.dart';
 import '../../watchlist/data/watchlist_notifier.dart';
@@ -141,6 +142,8 @@ class _FundDetailPageState extends ConsumerState<FundDetailPage> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        const StatusIllustration(kind: StatusIllustrationKind.error),
+                        const SizedBox(height: 16),
                         Text(state.error!, textAlign: TextAlign.center),
                         const SizedBox(height: 12),
                         FilledButton(onPressed: notifier.load, child: const Text('重试')),
@@ -214,10 +217,19 @@ class _FundDetailPageState extends ConsumerState<FundDetailPage> {
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.all(32),
-            child: Text(
-              '暂无持仓明细',
-              textAlign: TextAlign.center,
-              style: AppTextStyles.caption(),
+            child: Column(
+              children: [
+                const StatusIllustration(
+                  kind: StatusIllustrationKind.empty,
+                  width: 140,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  '暂无持仓明细',
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.caption(),
+                ),
+              ],
             ),
           ),
         ),

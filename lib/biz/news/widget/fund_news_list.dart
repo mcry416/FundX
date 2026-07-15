@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/theme/app_text_styles.dart';
+import '../../../common/widget/status_illustration.dart';
 import '../../../data/news/models/news_item.dart';
 import '../page/news_detail_page.dart';
 
@@ -37,6 +38,11 @@ class FundNewsList extends StatelessWidget {
         padding: const EdgeInsets.all(24),
         child: Column(
           children: [
+            const StatusIllustration(
+              kind: StatusIllustrationKind.error,
+              width: 140,
+            ),
+            const SizedBox(height: 12),
             Text(error!, textAlign: TextAlign.center, style: AppTextStyles.caption()),
             const SizedBox(height: 12),
             if (onRetry != null)
@@ -49,10 +55,19 @@ class FundNewsList extends StatelessWidget {
     if (items.isEmpty) {
       return Padding(
         padding: const EdgeInsets.all(32),
-        child: Text(
-          '暂无相关新闻',
-          style: AppTextStyles.caption(color: muted),
-          textAlign: TextAlign.center,
+        child: Column(
+          children: [
+            const StatusIllustration(
+              kind: StatusIllustrationKind.empty,
+              width: 140,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              '暂无相关新闻',
+              style: AppTextStyles.caption(color: muted),
+              textAlign: TextAlign.center,
+            ),
+          ],
         ),
       );
     }
