@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../about/page/about_page.dart';
 import '../../ai_chat/page/ai_chat_page.dart';
+import '../../daily_review/page/daily_review_page.dart';
 import '../../debug_log/page/debug_log_page.dart';
 import '../../settings/page/settings_page.dart';
 import '../../watchlist/page/watchlist_page.dart';
@@ -20,32 +21,9 @@ class _MainPageState extends State<MainPage> {
 
   void _openDrawer() => _scaffoldKey.currentState?.openDrawer();
 
-  void _openSettings() {
-    Navigator.of(context).pop(); // close drawer
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const SettingsPage()),
-    );
-  }
-
-  void _openAbout() {
+  void _push(Widget page) {
     Navigator.of(context).pop();
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const AboutPage()),
-    );
-  }
-
-  void _openDebugLog() {
-    Navigator.of(context).pop();
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const DebugLogPage()),
-    );
-  }
-
-  void _openAiChat() {
-    Navigator.of(context).pop();
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const AiChatPage()),
-    );
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
   }
 
   @override
@@ -53,10 +31,11 @@ class _MainPageState extends State<MainPage> {
     return Scaffold(
       key: _scaffoldKey,
       drawer: MainDrawer(
-        onSettings: _openSettings,
-        onAbout: _openAbout,
-        onDebugLog: _openDebugLog,
-        onAiChat: _openAiChat,
+        onDailyReview: () => _push(const DailyReviewPage()),
+        onAiChat: () => _push(const AiChatPage()),
+        onSettings: () => _push(const SettingsPage()),
+        onDebugLog: () => _push(const DebugLogPage()),
+        onAbout: () => _push(const AboutPage()),
       ),
       body: WatchlistPage(onOpenDrawer: _openDrawer),
     );

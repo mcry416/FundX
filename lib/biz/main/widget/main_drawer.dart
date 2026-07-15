@@ -3,17 +3,18 @@ import 'package:fund_x/common/generated/assets.dart';
 import 'package:fund_x/common/widget/common_image.dart';
 
 import '../../../app/theme/app_text_styles.dart';
-import '../../../common/widget/status_illustration.dart';
 
 class MainDrawer extends StatelessWidget {
   const MainDrawer({
     super.key,
+    required this.onDailyReview,
     required this.onSettings,
     required this.onAbout,
     required this.onDebugLog,
     required this.onAiChat,
   });
 
+  final VoidCallback onDailyReview;
   final VoidCallback onSettings;
   final VoidCallback onAbout;
   final VoidCallback onDebugLog;
@@ -64,6 +65,11 @@ class MainDrawer extends StatelessWidget {
               ),
             ),
             const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.auto_graph),
+              title: Text('今日回顾', style: AppTextStyles.title()),
+              onTap: onDailyReview,
+            ),
             ListTile(
               leading: const Icon(Icons.auto_awesome),
               title: Text('AI-智者咨金', style: AppTextStyles.title()),

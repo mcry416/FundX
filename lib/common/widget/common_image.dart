@@ -31,6 +31,7 @@ class CommonImage extends StatelessWidget {
     this.clipBehavior = Clip.antiAlias,
     this.errorBuilder,
     this.placeholder,
+    this.animated = false,
   }) : path = null;
 
   /// 直接用路径字符串（不经生成类时）
@@ -55,6 +56,7 @@ class CommonImage extends StatelessWidget {
     this.clipBehavior = Clip.antiAlias,
     this.errorBuilder,
     this.placeholder,
+    this.animated = false,
   }) : asset = null;
 
   final AssetGenImage? asset;
@@ -81,14 +83,21 @@ class CommonImage extends StatelessWidget {
   /// 解码前占位；为 null 时不显示额外占位
   final Widget? placeholder;
 
+  /// 为 true 时按动图（GIF）优化：不走 cache 宽高、低滤镜，避免只显示首帧
+  final bool animated;
+
   String get _resolvedPath {
     final p = path ?? asset?.path;
     assert(p != null && p.isNotEmpty, 'CommonImage 需要 asset 或 path');
     return p!;
   }
 
+  bool get _isGif => _resolvedPath.toLowerCase().endsWith('.gif');
+
   @override
   Widget build(BuildContext context) {
+    final treatAsGif = animated || _isGif;
+
     Widget image = Image.asset(
       _resolvedPath,
       width: width,
@@ -100,10 +109,11 @@ class CommonImage extends StatelessWidget {
       opacity: opacity,
       semanticLabel: semanticLabel,
       excludeFromSemantics: excludeFromSemantics,
-      filterQuality: filterQuality,
-      gaplessPlayback: gaplessPlayback,
+      // GIF：不要用 medium/high 滤镜 + 勿设 cacheWidth，否则可能卡在第一帧
+      filterQuality: treatAsGif ? FilterQuality.low : filterQuality,
+      gaplessPlayback: treatAsGif ? true : gaplessPlayback,
       matchTextDirection: matchTextDirection,
-      isAntiAlias: isAntiAlias,
+      isAntiAlias: treatAsGif ? false : isAntiAlias,
       repeat: repeat,
       frameBuilder: placeholder == null
           ? null
