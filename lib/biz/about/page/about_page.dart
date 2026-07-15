@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:fund_x/common/generated/assets.dart';
+import 'package:fund_x/common/widget/common_image.dart';
 
 import '../../../app/theme/app_text_styles.dart';
 import '../../../common/widget/status_illustration.dart';
@@ -11,21 +13,24 @@ class AboutPage extends StatelessWidget {
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('关于', style: AppTextStyles.title()),
-      ),
+      appBar: AppBar(title: Text('关于', style: AppTextStyles.title())),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
         children: [
-          const StatusIllustration(
-            kind: StatusIllustrationKind.done,
-            width: 160,
+          CommonImage(
+            Assets.images.fundxIcon128,
+            width: 128,
+            height: 128,
+            fit: BoxFit.fitHeight,
           ),
           const SizedBox(height: 20),
           Text(
             'Fund X',
             textAlign: TextAlign.center,
-            style: AppTextStyles.number(fontSize: 28, fontWeight: FontWeight.w700),
+            style: AppTextStyles.number(
+              fontSize: 28,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
