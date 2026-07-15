@@ -110,17 +110,57 @@ enum ChartPeriod {
 }
 
 class WatchFund {
-  const WatchFund({required this.code, required this.name});
+  const WatchFund({
+    required this.code,
+    required this.name,
+    this.positionAmount,
+    this.sortIndex = 0,
+  });
 
   final String code;
   final String name;
 
-  Map<String, dynamic> toJson() => {'code': code, 'name': name};
+  /// 持仓金额（人民币），可选
+  final double? positionAmount;
+  final int sortIndex;
 
-  factory WatchFund.fromJson(Map<String, dynamic> json) {
+  bool get hasPosition => positionAmount != null && positionAmount! > 0;
+
+  WatchFund copyWith({
+    String? code,
+    String? name,
+    double? positionAmount,
+    int? sortIndex,
+    bool clearPosition = false,
+  }) {
     return WatchFund(
-      code: json['code'] as String,
-      name: (json['name'] as String?) ?? json['code'] as String,
+      code: code ?? this.code,
+      name: name ?? this.name,
+      positionAmount: clearPosition ? null : (positionAmount ?? this.positionAmount),
+      sortIndex: sortIndex ?? this.sortIndex,
     );
   }
 }
+
+/// 自选列表展示模式
+enum WatchlistDisplayMode {
+  nav('净值展示'),
+  profit('收益展示');
+
+  const WatchlistDisplayMode(this.label);
+  final String label;
+}
+
+/// 自选排序
+enum WatchlistSort {
+  manual('手动顺序'),
+  changeDesc('涨跌幅从高到低'),
+  changeAsc('涨跌幅从低到高'),
+  pnlDesc('估算盈亏从高到低'),
+  pnlAsc('估算盈亏从低到高'),
+  nameAsc('名称 A→Z');
+
+  const WatchlistSort(this.label);
+  final String label;
+}
+

@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme/app_text_styles.dart';
 import '../../../common/models/fund_models.dart';
 import '../../../common/theme/market_colors.dart';
+import '../../watchlist/data/watchlist_notifier.dart';
+import '../../watchlist/widget/position_edit_dialog.dart';
 import '../data/fund_detail_notifier.dart';
 import '../widget/fund_chart_section.dart';
 import '../widget/fund_holdings_section.dart';
@@ -15,10 +17,25 @@ class FundDetailPage extends ConsumerWidget {
 
   final WatchFund fund;
 
+  Future<void> _editPosition(BuildContext context, WidgetRef ref, WatchFund current) async {
+    final result = await showPositionEditDialog(
+      context: context,
+      fundName: current.name,
+      initialAmount: current.positionAmount,
+    );
+    if (result == null) return;
+    final amount =
+        result.action == PositionEditAction.cleared ? null : result.amount;
+    await ref.read(watchlistProvider.notifier).updatePosition(current.code, amount);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(fundDetailProvider(fund.code));
     final notifier = ref.read(fundDetailProvider(fund.code).notifier);
+    final watchFund = ref.watch(
+      watchlistProvider.select((s) => s.fundOf(fund.code) ?? fund),
+    );
     final market = MarketColors.of(context);
     final isUp = state.valuation?.isUp ?? true;
     final barColor = state.valuation == null ? null : market.trend(isUp);
@@ -35,11 +52,11 @@ class FundDetailPage extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              fund.name,
+              watchFund.name,
               style: AppTextStyles.title(color: onBar),
             ),
             Text(
-              fund.code,
+              watchFund.code,
               style: AppTextStyles.code(
                 fontSize: 12,
                 color: onBar?.withValues(alpha: 0.85) ??
@@ -78,11 +95,15 @@ class FundDetailPage extends ConsumerWidget {
                     slivers: [
                       if (state.valuation != null)
                         SliverToBoxAdapter(
-                          child: FundQuoteBoard(valuation: state.valuation!),
+                          child: FundQuoteBoard(
+                            valuation: state.valuation!,
+                            positionAmount: watchFund.positionAmount,
+                            onEditPosition: () => _editPosition(context, ref, watchFund),
+                          ),
                         ),
                       SliverToBoxAdapter(
                         child: FundChartSection(
-                          fund: fund,
+                          fund: watchFund,
                           period: state.period,
                           intraday: state.intraday,
                           navPoints: state.activeNavPoints,

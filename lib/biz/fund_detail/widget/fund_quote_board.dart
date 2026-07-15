@@ -3,18 +3,34 @@ import 'package:flutter/material.dart';
 import '../../../app/theme/app_text_styles.dart';
 import '../../../common/models/fund_models.dart';
 import '../../../common/theme/market_colors.dart';
+import '../../watchlist/util/watchlist_util.dart';
 import '../util/fund_detail_util.dart';
 
-/// 顶部报价板
+/// 顶部报价板 + 可选持仓金额 / 估算盈亏
 class FundQuoteBoard extends StatelessWidget {
-  const FundQuoteBoard({super.key, required this.valuation});
+  const FundQuoteBoard({
+    super.key,
+    required this.valuation,
+    required this.positionAmount,
+    required this.onEditPosition,
+  });
 
   final FundValuation valuation;
+  final double? positionAmount;
+  final VoidCallback onEditPosition;
 
   @override
   Widget build(BuildContext context) {
     final accent = MarketColors.of(context).trend(valuation.isUp);
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    final hasPosition = positionAmount != null && positionAmount! > 0;
+    final pnl = WatchlistUtil.estimatedPnl(
+      positionAmount,
+      valuation.estimatedChangePercent,
+    );
+    final pnlAccent = pnl == null
+        ? muted
+        : MarketColors.of(context).trend(pnl >= 0);
 
     return Container(
       width: double.infinity,
@@ -58,6 +74,67 @@ class FundQuoteBoard extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 12),
+          Material(
+            color: Theme.of(context)
+                .colorScheme
+                .surfaceContainerHighest
+                .withValues(alpha: 0.45),
+            borderRadius: BorderRadius.circular(10),
+            child: InkWell(
+              onTap: onEditPosition,
+              borderRadius: BorderRadius.circular(10),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '持仓金额',
+                            style: AppTextStyles.caption(color: muted),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            hasPosition
+                                ? '¥ ${WatchlistUtil.formatAmount(positionAmount!)}'
+                                : '未设置 · 点此填写',
+                            style: AppTextStyles.number(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (hasPosition && pnl != null) ...[
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            '估算盈亏',
+                            style: AppTextStyles.caption(color: muted),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            WatchlistUtil.formatMoney(pnl),
+                            style: AppTextStyles.metric(
+                              fontSize: 18,
+                              color: pnlAccent,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    Icon(Icons.edit_outlined, size: 18, color: muted),
+                  ],
+                ),
+              ),
+            ),
           ),
           const SizedBox(height: 8),
           Text(

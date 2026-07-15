@@ -1,6 +1,6 @@
 import '../../../common/models/fund_models.dart';
 
-/// 页面业务：校验输入、格式化输出
+/// 页面业务：校验输入、格式化输出、估算盈亏
 class WatchlistUtil {
   WatchlistUtil._();
 
@@ -24,8 +24,87 @@ class WatchlistUtil {
 
   static String formatNav(double value) => value.toStringAsFixed(4);
 
+  static String formatMoney(double value, {int fractionDigits = 2}) {
+    final sign = value > 0 ? '+' : '';
+    // 负数自带 -
+    return value >= 0
+        ? '$sign${value.toStringAsFixed(fractionDigits)}'
+        : value.toStringAsFixed(fractionDigits);
+  }
+
+  static String formatAmount(double value) => value.toStringAsFixed(2);
+
+  /// 当日估算盈亏 ≈ 持仓金额 × 估算涨跌幅
+  static double? estimatedPnl(double? positionAmount, double? changePercent) {
+    if (positionAmount == null || positionAmount <= 0 || changePercent == null) {
+      return null;
+    }
+    return positionAmount * changePercent / 100;
+  }
+
   static String valuationSubtitle(FundValuation v) {
     final time = v.estimateTime.isEmpty ? v.navDate : v.estimateTime;
     return '净值 ${formatNav(v.nav)} · $time';
+  }
+
+  static List<WatchFund> sortedFunds({
+    required List<WatchFund> funds,
+    required Map<String, FundValuation> valuations,
+    required WatchlistSort sort,
+  }) {
+    final list = [...funds];
+    int cmpNullable(num? a, num? b) {
+      if (a == null && b == null) return 0;
+      if (a == null) return 1;
+      if (b == null) return -1;
+      return a.compareTo(b);
+    }
+
+    switch (sort) {
+      case WatchlistSort.manual:
+        list.sort((a, b) {
+          final c = a.sortIndex.compareTo(b.sortIndex);
+          return c != 0 ? c : a.code.compareTo(b.code);
+        });
+      case WatchlistSort.changeDesc:
+        list.sort((a, b) {
+          final av = valuations[a.code]?.estimatedChangePercent;
+          final bv = valuations[b.code]?.estimatedChangePercent;
+          return cmpNullable(bv, av);
+        });
+      case WatchlistSort.changeAsc:
+        list.sort((a, b) {
+          final av = valuations[a.code]?.estimatedChangePercent;
+          final bv = valuations[b.code]?.estimatedChangePercent;
+          return cmpNullable(av, bv);
+        });
+      case WatchlistSort.pnlDesc:
+        list.sort((a, b) {
+          final ap = estimatedPnl(
+            a.positionAmount,
+            valuations[a.code]?.estimatedChangePercent,
+          );
+          final bp = estimatedPnl(
+            b.positionAmount,
+            valuations[b.code]?.estimatedChangePercent,
+          );
+          return cmpNullable(bp, ap);
+        });
+      case WatchlistSort.pnlAsc:
+        list.sort((a, b) {
+          final ap = estimatedPnl(
+            a.positionAmount,
+            valuations[a.code]?.estimatedChangePercent,
+          );
+          final bp = estimatedPnl(
+            b.positionAmount,
+            valuations[b.code]?.estimatedChangePercent,
+          );
+          return cmpNullable(ap, bp);
+        });
+      case WatchlistSort.nameAsc:
+        list.sort((a, b) => a.name.compareTo(b.name));
+    }
+    return list;
   }
 }

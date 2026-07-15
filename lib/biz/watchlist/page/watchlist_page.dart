@@ -4,10 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_text_styles.dart';
+import '../../../common/models/fund_models.dart';
+import '../../../common/theme/market_colors.dart';
 import '../../../common/util/fund_log.dart';
 import '../../../common/util/network_probe.dart';
 import '../../fund_detail/page/fund_detail_page.dart';
 import '../data/watchlist_notifier.dart';
+import '../util/watchlist_util.dart';
 import '../widget/add_fund_dialog.dart';
 import '../widget/fund_card.dart';
 import '../widget/watchlist_empty.dart';
@@ -70,15 +73,103 @@ class _WatchlistPageState extends ConsumerState<WatchlistPage> {
     }
   }
 
+  Future<void> _pickSort() async {
+    final current = ref.read(watchlistProvider).sort;
+    final picked = await showModalBottomSheet<WatchlistSort>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('排序方式', style: AppTextStyles.title()),
+                ),
+              ),
+              for (final s in WatchlistSort.values)
+                ListTile(
+                  title: Text(s.label),
+                  trailing: s == current ? const Icon(Icons.check) : null,
+                  onTap: () => Navigator.pop(ctx, s),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+    if (picked == null || !mounted) return;
+    await ref.read(watchlistProvider.notifier).setSort(picked);
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(watchlistProvider);
     final notifier = ref.read(watchlistProvider.notifier);
+    final visible = state.visibleFunds;
+    final totalPnl = state.totalEstimatedPnl;
+    final market = MarketColors.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Fund X', style: AppTextStyles.number(fontSize: 18, fontWeight: FontWeight.w600)),
+        title: Text(
+          'Fund X',
+          style: AppTextStyles.number(fontSize: 18, fontWeight: FontWeight.w600),
+        ),
         actions: [
+          PopupMenuButton<WatchlistDisplayMode>(
+            tooltip: '展示模式',
+            initialValue: state.displayMode,
+            onSelected: notifier.setDisplayMode,
+            itemBuilder: (_) => [
+              for (final mode in WatchlistDisplayMode.values)
+                PopupMenuItem(
+                  value: mode,
+                  child: Row(
+                    children: [
+                      Icon(
+                        mode == WatchlistDisplayMode.nav
+                            ? Icons.show_chart
+                            : Icons.account_balance_wallet_outlined,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(mode.label),
+                      if (mode == state.displayMode) ...[
+                        const Spacer(),
+                        const Icon(Icons.check, size: 18),
+                      ],
+                    ],
+                  ),
+                ),
+            ],
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Row(
+                children: [
+                  Icon(
+                    state.displayMode == WatchlistDisplayMode.nav
+                        ? Icons.show_chart
+                        : Icons.account_balance_wallet_outlined,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    state.displayMode == WatchlistDisplayMode.nav ? '净值' : '收益',
+                    style: AppTextStyles.caption(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: '排序',
+            onPressed: state.funds.isEmpty ? null : _pickSort,
+            icon: const Icon(Icons.sort),
+          ),
           IconButton(
             tooltip: '刷新估值',
             onPressed: state.refreshing ? null : notifier.refreshAll,
@@ -104,15 +195,45 @@ class _WatchlistPageState extends ConsumerState<WatchlistPage> {
                   onRefresh: notifier.refreshAll,
                   child: ListView.separated(
                     padding: const EdgeInsets.fromLTRB(12, 8, 12, 88),
-                    itemCount: state.funds.length,
+                    itemCount: visible.length + (totalPnl != null && state.displayMode == WatchlistDisplayMode.profit ? 1 : 0),
                     separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (context, index) {
-                      final fund = state.funds[index];
+                      if (state.displayMode == WatchlistDisplayMode.profit &&
+                          totalPnl != null &&
+                          index == 0) {
+                        final accent = market.trend(totalPnl >= 0);
+                        return Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            color: Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerHighest
+                                .withValues(alpha: 0.5),
+                          ),
+                          child: Row(
+                            children: [
+                              Text('今日估算盈亏', style: AppTextStyles.title()),
+                              const Spacer(),
+                              Text(
+                                WatchlistUtil.formatMoney(totalPnl),
+                                style: AppTextStyles.metric(color: accent),
+                              ),
+                            ],
+                          ),
+                        );
+                      }
+                      final fundIndex = state.displayMode == WatchlistDisplayMode.profit &&
+                              totalPnl != null
+                          ? index - 1
+                          : index;
+                      final fund = visible[fundIndex];
                       return FundCard(
                         fund: fund,
                         valuation: state.valuationOf(fund.code),
                         loading: state.isLoading(fund.code),
                         error: state.errorOf(fund.code),
+                        displayMode: state.displayMode,
                         onOpen: () {
                           Navigator.of(context).push(
                             MaterialPageRoute(

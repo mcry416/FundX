@@ -32,8 +32,15 @@ class WatchlistNotifier extends Notifier<WatchlistState> {
 
   Future<void> load() async {
     FundLog.i('watchlist load start');
-    final funds = await _local.load();
-    state = state.copyWith(funds: funds, ready: true);
+    final funds = await _local.loadFunds();
+    final displayMode = await _local.loadDisplayMode();
+    final sort = await _local.loadSort();
+    state = state.copyWith(
+      funds: funds,
+      displayMode: displayMode,
+      sort: sort,
+      ready: true,
+    );
     FundLog.i('watchlist load done count=${funds.length}');
     if (funds.isNotEmpty) {
       await refreshAll();
@@ -54,16 +61,21 @@ class WatchlistNotifier extends Notifier<WatchlistState> {
 
     try {
       final valuation = await _remote.fetchValuation(code);
-      final funds = [
-        ...state.funds,
-        WatchFund(code: valuation.code, name: valuation.name),
-      ];
+      final nextIndex = state.funds.isEmpty
+          ? 0
+          : state.funds.map((e) => e.sortIndex).reduce((a, b) => a > b ? a : b) + 1;
+      final fund = WatchFund(
+        code: valuation.code,
+        name: valuation.name,
+        sortIndex: nextIndex,
+      );
+      final funds = [...state.funds, fund];
       final valuations = Map<String, FundValuation>.from(state.valuations)
         ..[valuation.code] = valuation;
       final errors = Map<String, String>.from(state.errors)..remove(valuation.code);
 
       state = state.copyWith(funds: funds, valuations: valuations, errors: errors);
-      await _local.save(funds);
+      await _local.saveFunds(funds);
       FundLog.i('addFund success code=${valuation.code} name=${valuation.name}');
     } catch (e, st) {
       FundLog.e('addFund failed code=$code', error: e, stack: st);
@@ -76,7 +88,35 @@ class WatchlistNotifier extends Notifier<WatchlistState> {
     final valuations = Map<String, FundValuation>.from(state.valuations)..remove(code);
     final errors = Map<String, String>.from(state.errors)..remove(code);
     state = state.copyWith(funds: funds, valuations: valuations, errors: errors);
-    await _local.save(funds);
+    await _local.deleteFund(code);
+  }
+
+  Future<void> updatePosition(String code, double? amount) async {
+    final idx = state.funds.indexWhere((f) => f.code == code);
+    if (idx < 0) return;
+    final funds = [...state.funds];
+    final cleared = amount == null || amount <= 0;
+    funds[idx] = funds[idx].copyWith(
+      positionAmount: cleared ? null : amount,
+      clearPosition: cleared,
+    );
+    state = state.copyWith(funds: funds);
+    await _local.saveFunds(funds);
+    FundLog.i(
+      'updatePosition code=$code amount=${cleared ? null : amount}',
+    );
+  }
+
+  Future<void> setDisplayMode(WatchlistDisplayMode mode) async {
+    if (state.displayMode == mode) return;
+    state = state.copyWith(displayMode: mode);
+    await _local.saveDisplayMode(mode);
+  }
+
+  Future<void> setSort(WatchlistSort sort) async {
+    if (state.sort == sort) return;
+    state = state.copyWith(sort: sort);
+    await _local.saveSort(sort);
   }
 
   Future<void> refreshAll() async {
@@ -100,8 +140,8 @@ class WatchlistNotifier extends Notifier<WatchlistState> {
       final idx = funds.indexWhere((f) => f.code == code);
       if (idx >= 0 && funds[idx].name != v.name) {
         funds = [...funds];
-        funds[idx] = WatchFund(code: v.code, name: v.name);
-        await _local.save(funds);
+        funds[idx] = funds[idx].copyWith(name: v.name);
+        await _local.saveFunds(funds);
       }
       state = state.copyWith(
         funds: funds,

@@ -12,6 +12,7 @@ class FundCard extends StatelessWidget {
     required this.valuation,
     required this.loading,
     required this.error,
+    required this.displayMode,
     required this.onOpen,
     required this.onDelete,
   });
@@ -20,6 +21,7 @@ class FundCard extends StatelessWidget {
   final FundValuation? valuation;
   final bool loading;
   final String? error;
+  final WatchlistDisplayMode displayMode;
   final VoidCallback onOpen;
   final Future<void> Function() onDelete;
 
@@ -27,7 +29,13 @@ class FundCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final v = valuation;
     final market = MarketColors.of(context);
-    final isUp = v?.isUp ?? true;
+    final pnl = WatchlistUtil.estimatedPnl(
+      fund.positionAmount,
+      v?.estimatedChangePercent,
+    );
+    final isUp = displayMode == WatchlistDisplayMode.profit && pnl != null
+        ? pnl >= 0
+        : (v?.isUp ?? true);
     final accent = market.trend(isUp);
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
 
@@ -97,7 +105,7 @@ class FundCard extends StatelessWidget {
                         ] else if (v != null) ...[
                           const SizedBox(height: 4),
                           Text(
-                            WatchlistUtil.valuationSubtitle(v),
+                            _subtitle(v),
                             style: AppTextStyles.number(fontSize: 12, color: muted),
                           ),
                         ],
@@ -111,19 +119,12 @@ class FundCard extends StatelessWidget {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   else if (v != null)
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          WatchlistUtil.formatNav(v.estimatedNav),
-                          style: AppTextStyles.metric(color: accent),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          WatchlistUtil.formatChangePercent(v.estimatedChangePercent),
-                          style: AppTextStyles.metricSecondary(color: accent),
-                        ),
-                      ],
+                    _TrailingMetrics(
+                      displayMode: displayMode,
+                      valuation: v,
+                      pnl: pnl,
+                      hasPosition: fund.hasPosition,
+                      accent: accent,
                     )
                   else
                     Text('--', style: AppTextStyles.number()),
@@ -133,6 +134,73 @@ class FundCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  String _subtitle(FundValuation v) {
+    if (displayMode == WatchlistDisplayMode.profit && fund.hasPosition) {
+      return '持仓 ${WatchlistUtil.formatAmount(fund.positionAmount!)} · '
+          '${WatchlistUtil.formatChangePercent(v.estimatedChangePercent)}';
+    }
+    return WatchlistUtil.valuationSubtitle(v);
+  }
+}
+
+class _TrailingMetrics extends StatelessWidget {
+  const _TrailingMetrics({
+    required this.displayMode,
+    required this.valuation,
+    required this.pnl,
+    required this.hasPosition,
+    required this.accent,
+  });
+
+  final WatchlistDisplayMode displayMode;
+  final FundValuation valuation;
+  final double? pnl;
+  final bool hasPosition;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    if (displayMode == WatchlistDisplayMode.profit) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text(
+            hasPosition && pnl != null
+                ? WatchlistUtil.formatMoney(pnl!)
+                : '--',
+            style: AppTextStyles.metric(
+              color: hasPosition && pnl != null ? accent : null,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            hasPosition
+                ? WatchlistUtil.formatChangePercent(valuation.estimatedChangePercent)
+                : '未设持仓',
+            style: AppTextStyles.metricSecondary(
+              color: hasPosition ? accent : Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Text(
+          WatchlistUtil.formatNav(valuation.estimatedNav),
+          style: AppTextStyles.metric(color: accent),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          WatchlistUtil.formatChangePercent(valuation.estimatedChangePercent),
+          style: AppTextStyles.metricSecondary(color: accent),
+        ),
+      ],
     );
   }
 }
