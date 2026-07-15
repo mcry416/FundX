@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/service/fund_api.dart';
 import '../../../common/models/fund_models.dart';
 import '../../../common/util/fund_log.dart';
+import '../../../data/core/fund_data_exception.dart';
 import '../service/fund_detail_service.dart';
 import 'fund_detail_state.dart';
 

@@ -18,6 +18,26 @@ class FundValuation {
   final String estimateTime;
 
   bool get isUp => estimatedChangePercent >= 0;
+
+  FundValuation copyWith({
+    String? code,
+    String? name,
+    String? navDate,
+    double? nav,
+    double? estimatedNav,
+    double? estimatedChangePercent,
+    String? estimateTime,
+  }) {
+    return FundValuation(
+      code: code ?? this.code,
+      name: name ?? this.name,
+      navDate: navDate ?? this.navDate,
+      nav: nav ?? this.nav,
+      estimatedNav: estimatedNav ?? this.estimatedNav,
+      estimatedChangePercent: estimatedChangePercent ?? this.estimatedChangePercent,
+      estimateTime: estimateTime ?? this.estimateTime,
+    );
+  }
 }
 
 class NavPoint {

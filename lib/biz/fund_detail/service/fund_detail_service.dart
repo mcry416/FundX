@@ -1,38 +1,38 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/network/providers.dart';
-import '../../../app/service/fund_api.dart';
 import '../../../common/models/fund_models.dart';
+import '../../../data/providers.dart';
+import '../../../data/repository/fund_repository.dart';
 
 class FundDetailService {
-  FundDetailService(this._api);
+  FundDetailService(this._repo);
 
-  final FundApi _api;
+  final FundRepository _repo;
 
-  Future<FundValuation> fetchValuation(String code) => _api.fetchValuation(code);
+  Future<FundValuation> fetchValuation(String code) => _repo.fetchValuation(code);
 
   Future<List<IntradayPoint>> fetchIntraday(String code) =>
-      _api.fetchIntraday(code);
+      _repo.fetchIntraday(code);
 
   Future<FundHoldingsSnapshot> fetchHoldings(String code) =>
-      _api.fetchHoldings(code);
+      _repo.fetchHoldings(code);
 
   Future<List<NavPoint>> fetchChartPoints(String code, ChartPeriod period) async {
     switch (period) {
       case ChartPeriod.intraday:
         return const [];
       case ChartPeriod.month1:
-        return _api.fetchNavByRange(code, 'y');
+        return _repo.fetchNavByRange(code, 'y');
       case ChartPeriod.month3:
-        return _api.fetchNavByRange(code, '3y');
+        return _repo.fetchNavByRange(code, '3y');
       case ChartPeriod.month6:
-        return _api.fetchNavByRange(code, '6y');
+        return _repo.fetchNavByRange(code, '6y');
       case ChartPeriod.year1:
-        return _api.fetchNavByRange(code, 'n');
+        return _repo.fetchNavByRange(code, 'n');
       case ChartPeriod.year3:
-        return _api.fetchNavByRange(code, '3n');
+        return _repo.fetchNavByRange(code, '3n');
       case ChartPeriod.sinceInception:
-        return _api.fetchNavByRange(code, 'ln');
+        return _repo.fetchNavByRange(code, 'ln');
     }
   }
 
@@ -59,5 +59,5 @@ class FundDetailService {
 }
 
 final fundDetailServiceProvider = Provider<FundDetailService>((ref) {
-  return FundDetailService(ref.watch(fundApiProvider));
+  return FundDetailService(ref.watch(fundRepositoryProvider));
 });

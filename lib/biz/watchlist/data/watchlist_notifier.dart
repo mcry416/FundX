@@ -1,20 +1,20 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/network/providers.dart';
-import '../../../app/service/fund_api.dart';
+import '../../../common/models/fund_models.dart';
 import '../../../common/util/fund_log.dart';
+import '../../../data/core/fund_data_exception.dart';
+import '../../../data/providers.dart';
 import '../service/watchlist_local_service.dart';
 import '../service/watchlist_remote_service.dart';
 import '../util/watchlist_util.dart';
 import 'watchlist_state.dart';
-import '../../../common/models/fund_models.dart';
 
 final watchlistLocalServiceProvider = Provider<WatchlistLocalService>((ref) {
   return WatchlistLocalService();
 });
 
 final watchlistRemoteServiceProvider = Provider<WatchlistRemoteService>((ref) {
-  return WatchlistRemoteService(ref.watch(fundApiProvider));
+  return WatchlistRemoteService(ref.watch(fundRepositoryProvider));
 });
 
 final watchlistProvider =

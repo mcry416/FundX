@@ -1,13 +1,13 @@
 import '../../../common/models/fund_models.dart';
-import '../../../app/service/fund_api.dart';
+import '../../../data/repository/fund_repository.dart';
 
-/// 自选远程行情解析（委托通用 FundApi）
+/// 自选远程行情：委托 data 模块仓库
 class WatchlistRemoteService {
-  WatchlistRemoteService(this._api);
+  WatchlistRemoteService(this._repo);
 
-  final FundApi _api;
+  final FundRepository _repo;
 
   Future<FundValuation> fetchValuation(String code) {
-    return _api.fetchValuation(code);
+    return _repo.fetchValuation(code);
   }
 }
