@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 
 import '../../../common/util/fund_log.dart';
@@ -15,11 +17,12 @@ class FundgzClient {
         'https://fundgz.1234567.com.cn/js/$code.js?rt=${DateTime.now().millisecondsSinceEpoch}';
     FundLog.i('fundgz GET $url');
     try {
-      final res = await _dio.get<String>(
+      // ResponseType.bytes：绕过 Dio 对非法 Content-Type（charset=UTF-8,gbk）的 MIME 解析告警
+      final res = await _dio.get<List<int>>(
         url,
-        options: Options(responseType: ResponseType.plain),
+        options: Options(responseType: ResponseType.bytes),
       );
-      final raw = res.data ?? '';
+      final raw = utf8.decode(res.data ?? const [], allowMalformed: true);
       FundLog.i('fundgz status=${res.statusCode} body=${FundParse.clip(raw)}');
       return raw;
     } on DioException catch (e) {

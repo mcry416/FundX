@@ -14,10 +14,13 @@ class SinaClient {
         'https://stock.finance.sina.com.cn/fundInfo/api/openapi.php/'
         'FdFundService.getEstimateNetworthPic?symbol=$code';
     FundLog.i('sina GET $url');
-    final res = await _dio.get<dynamic>(url);
+    final res = await _dio.get<dynamic>(
+      url,
+      options: Options(responseType: ResponseType.plain),
+    );
     FundLog.i('sina status=${res.statusCode} body=${FundParse.clip('${res.data}')}');
-    final root = res.data;
-    if (root is! Map) return null;
+    final root = FundParse.asJsonMap(res.data);
+    if (root == null) return null;
     final result = root['result'];
     if (result is! Map) return null;
     final data = result['data'];

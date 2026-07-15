@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 
 import '../../../common/util/fund_log.dart';
@@ -16,12 +18,12 @@ class EastmoneyClient {
         '&plat=Android&appType=ttjj&product=EFund&Version=1&deviceid=fundx';
     FundLog.i('eastmoney valuation GET $url');
     final res = await _dio.get<dynamic>(url);
+    final root = FundParse.asJsonMap(res.data);
     FundLog.i(
-      'eastmoney valuation status=${res.statusCode} body=${FundParse.clip('${res.data}')}',
+      'eastmoney valuation status=${res.statusCode} '
+      'body=${FundParse.clip('${res.data}')}',
     );
-    final root = res.data;
-    if (root is! Map) return null;
-    return Map<String, dynamic>.from(root);
+    return root;
   }
 
   Future<Map<String, dynamic>?> fetchNavDiagram(String code, String range) async {
@@ -30,10 +32,19 @@ class EastmoneyClient {
         '?FCODE=$code&RANGE=$range&deviceid=Wap&plat=Wap&product=EFund&version=2.0.0'
         '&_=${DateTime.now().millisecondsSinceEpoch}';
     FundLog.i('eastmoney nav GET range=$range $url');
-    final res = await _dio.get<dynamic>(url);
-    final root = res.data;
-    if (root is! Map) return null;
-    return Map<String, dynamic>.from(root);
+    // 东财该接口 Content-Type 常为 text/plain，Dio 不会自动 jsonDecode
+    final res = await _dio.get<dynamic>(
+      url,
+      options: Options(responseType: ResponseType.plain),
+    );
+    final root = FundParse.asJsonMap(res.data);
+    final datas = root?['Datas'];
+    FundLog.i(
+      'eastmoney nav status=${res.statusCode} '
+      'points=${datas is List ? datas.length : 0} '
+      'body=${FundParse.clip('${res.data}')}',
+    );
+    return root;
   }
 
   Future<String> fetchLsjzHtml(
@@ -44,11 +55,11 @@ class EastmoneyClient {
     final url =
         'https://fundf10.eastmoney.com/F10DataApi.aspx?type=lsjz&code=$code'
         '&page=$page&per=$perPage&sdate=&edate=';
-    final res = await _dio.get<String>(
+    final res = await _dio.get<List<int>>(
       url,
-      options: Options(responseType: ResponseType.plain),
+      options: Options(responseType: ResponseType.bytes),
     );
-    return res.data ?? '';
+    return utf8.decode(res.data ?? const [], allowMalformed: true);
   }
 
   Future<Map<String, dynamic>?> fetchHoldings(String code) async {
@@ -57,10 +68,16 @@ class EastmoneyClient {
         '?FCODE=$code&deviceid=Wap&plat=Wap&product=EFund&version=2.0.0'
         '&_=${DateTime.now().millisecondsSinceEpoch}';
     FundLog.i('eastmoney holdings GET $url');
-    final res = await _dio.get<dynamic>(url);
-    final root = res.data;
-    if (root is! Map) return null;
-    return Map<String, dynamic>.from(root);
+    final res = await _dio.get<dynamic>(
+      url,
+      options: Options(responseType: ResponseType.plain),
+    );
+    final root = FundParse.asJsonMap(res.data);
+    FundLog.i(
+      'eastmoney holdings status=${res.statusCode} '
+      'body=${FundParse.clip('${res.data}')}',
+    );
+    return root;
   }
 
   Future<Map<String, dynamic>?> fetchIntraday(String code) async {
@@ -68,10 +85,11 @@ class EastmoneyClient {
         'https://fundmobapi.eastmoney.com/FundMApi/FundVarietieValuationDetail.ashx'
         '?FCODE=$code&deviceid=Wap&plat=Wap&product=EFund&version=2.0.0'
         '&_=${DateTime.now().millisecondsSinceEpoch}';
-    final res = await _dio.get<dynamic>(url);
-    final root = res.data;
-    if (root is! Map) return null;
-    return Map<String, dynamic>.from(root);
+    final res = await _dio.get<dynamic>(
+      url,
+      options: Options(responseType: ResponseType.plain),
+    );
+    return FundParse.asJsonMap(res.data);
   }
 
   Future<Map<String, dynamic>?> fetchQuotes(List<String> secids) async {
@@ -79,9 +97,10 @@ class EastmoneyClient {
     final url =
         'https://push2.eastmoney.com/api/qt/ulist.np/get'
         '?fltt=2&fields=f2,f3,f12,f14&secids=${secids.join(',')}';
-    final res = await _dio.get<dynamic>(url);
-    final root = res.data;
-    if (root is! Map) return null;
-    return Map<String, dynamic>.from(root);
+    final res = await _dio.get<dynamic>(
+      url,
+      options: Options(responseType: ResponseType.plain),
+    );
+    return FundParse.asJsonMap(res.data);
   }
 }

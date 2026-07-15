@@ -21,6 +21,23 @@ class FundParse {
     return double.tryParse(v.toString());
   }
 
+  /// 兼容 Dio 未按 MIME 自动 jsonDecode 的情况（如东财 `text/plain`）
+  static dynamic decodeJson(dynamic data) {
+    if (data == null) return null;
+    if (data is Map || data is List || data is num || data is bool) return data;
+    if (data is! String) return data;
+    final text = data.trim();
+    if (text.isEmpty) return null;
+    return jsonDecode(text);
+  }
+
+  static Map<String, dynamic>? asJsonMap(dynamic data) {
+    final decoded = decodeJson(data);
+    if (decoded is Map<String, dynamic>) return decoded;
+    if (decoded is Map) return Map<String, dynamic>.from(decoded);
+    return null;
+  }
+
   static Map<String, dynamic>? unwrapJsonp(String raw) {
     final text = raw.trim();
     if (text.isEmpty || text == 'jsonpgz();' || text == 'jsonpgz(null);') {
