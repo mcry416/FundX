@@ -1,13 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../common/models/fund_models.dart';
+import '../../../data/news/models/news_item.dart';
+import '../../../data/news/providers.dart';
+import '../../../data/news/repository/news_repository.dart';
 import '../../../data/providers.dart';
 import '../../../data/repository/fund_repository.dart';
 
 class FundDetailService {
-  FundDetailService(this._repo);
+  FundDetailService(this._repo, this._news);
 
   final FundRepository _repo;
+  final NewsRepository _news;
 
   Future<FundValuation> fetchValuation(String code) => _repo.fetchValuation(code);
 
@@ -36,6 +40,23 @@ class FundDetailService {
     }
   }
 
+  Future<List<NewsItem>> fetchNews({
+    required String fundCode,
+    required String fundName,
+    required List<FundHolding> holdings,
+  }) {
+    return _news.fetchForFund(
+      NewsQuery(
+        fundCode: fundCode,
+        fundName: fundName,
+        holdingCodes: [
+          for (final h in holdings.take(8))
+            (code: h.code, market: h.market, name: h.name),
+        ],
+      ),
+    );
+  }
+
   Future<
       ({
         FundValuation valuation,
@@ -59,5 +80,8 @@ class FundDetailService {
 }
 
 final fundDetailServiceProvider = Provider<FundDetailService>((ref) {
-  return FundDetailService(ref.watch(fundRepositoryProvider));
+  return FundDetailService(
+    ref.watch(fundRepositoryProvider),
+    ref.watch(newsRepositoryProvider),
+  );
 });

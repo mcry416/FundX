@@ -1,4 +1,7 @@
 import '../../../common/models/fund_models.dart';
+import '../../../data/news/models/news_item.dart';
+
+enum FundDetailBottomTab { holdings, news }
 
 class FundDetailState {
   const FundDetailState({
@@ -10,6 +13,10 @@ class FundDetailState {
     this.periodPoints = const {},
     this.chartLoading = false,
     this.error,
+    this.bottomTab = FundDetailBottomTab.holdings,
+    this.news = const [],
+    this.newsLoading = false,
+    this.newsError,
   });
 
   factory FundDetailState.initial() => const FundDetailState(loading: true);
@@ -22,6 +29,10 @@ class FundDetailState {
   final Map<ChartPeriod, List<NavPoint>> periodPoints;
   final bool chartLoading;
   final String? error;
+  final FundDetailBottomTab bottomTab;
+  final List<NewsItem> news;
+  final bool newsLoading;
+  final String? newsError;
 
   List<NavPoint> get activeNavPoints {
     if (period.isIntraday) return const [];
@@ -38,6 +49,11 @@ class FundDetailState {
     bool? chartLoading,
     String? error,
     bool clearError = false,
+    FundDetailBottomTab? bottomTab,
+    List<NewsItem>? news,
+    bool? newsLoading,
+    String? newsError,
+    bool clearNewsError = false,
   }) {
     return FundDetailState(
       loading: loading ?? this.loading,
@@ -48,6 +64,10 @@ class FundDetailState {
       periodPoints: periodPoints ?? this.periodPoints,
       chartLoading: chartLoading ?? this.chartLoading,
       error: clearError ? null : (error ?? this.error),
+      bottomTab: bottomTab ?? this.bottomTab,
+      news: news ?? this.news,
+      newsLoading: newsLoading ?? this.newsLoading,
+      newsError: clearNewsError ? null : (newsError ?? this.newsError),
     );
   }
 }

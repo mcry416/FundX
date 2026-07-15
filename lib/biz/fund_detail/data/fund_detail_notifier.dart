@@ -36,17 +36,54 @@ class FundDetailNotifier extends Notifier<FundDetailState> {
         periodPoints: {
           ChartPeriod.month1: data.month1,
         },
+        bottomTab: state.bottomTab,
+        news: state.news,
+        newsLoading: false,
       );
       FundLog.i(
         'fundDetail load ok intraday=${data.intraday.length} '
         'holdings=${data.holdings.items.length} month1=${data.month1.length}',
       );
+      // 新闻异步加载，不阻塞主内容
+      Future.microtask(loadNews);
     } catch (e, st) {
       FundLog.e('fundDetail load failed', error: e, stack: st);
       state = FundDetailState(
         loading: false,
         error: e is FundApiException ? e.message : e.toString(),
+        bottomTab: state.bottomTab,
       );
+    }
+  }
+
+  Future<void> loadNews() async {
+    final name = state.valuation?.name ?? code;
+    final holdings = state.holdings.items;
+    state = state.copyWith(newsLoading: true, clearNewsError: true);
+    try {
+      final items = await _service.fetchNews(
+        fundCode: code,
+        fundName: name,
+        holdings: holdings,
+      );
+      state = state.copyWith(news: items, newsLoading: false);
+      FundLog.i('fundDetail news ok count=${items.length}');
+    } catch (e, st) {
+      FundLog.e('fundDetail news failed', error: e, stack: st);
+      state = state.copyWith(
+        newsLoading: false,
+        newsError: e.toString(),
+      );
+    }
+  }
+
+  void selectBottomTab(FundDetailBottomTab tab) {
+    if (state.bottomTab == tab) return;
+    state = state.copyWith(bottomTab: tab);
+    if (tab == FundDetailBottomTab.news &&
+        state.news.isEmpty &&
+        !state.newsLoading) {
+      Future.microtask(loadNews);
     }
   }
 

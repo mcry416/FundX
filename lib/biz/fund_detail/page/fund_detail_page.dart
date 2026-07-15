@@ -6,10 +6,13 @@ import '../../../app/theme/app_text_styles.dart';
 import '../../../common/models/fund_models.dart';
 import '../../../common/theme/market_colors.dart';
 import '../../ai_chat/page/ai_chat_page.dart';
+import '../../news/widget/fund_news_list.dart';
 import '../../watchlist/data/watchlist_notifier.dart';
 import '../../watchlist/widget/position_edit_dialog.dart';
 import '../data/fund_detail_notifier.dart';
+import '../data/fund_detail_state.dart';
 import '../widget/fund_chart_section.dart';
+import '../widget/fund_detail_tabs_header.dart';
 import '../widget/fund_holdings_section.dart';
 import '../widget/fund_quote_board.dart';
 
@@ -106,7 +109,9 @@ class FundDetailPage extends ConsumerWidget {
                   ),
                 )
               : RefreshIndicator(
-                  onRefresh: notifier.load,
+                  onRefresh: () async {
+                    await notifier.load();
+                  },
                   child: CustomScrollView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     slivers: [
@@ -130,28 +135,68 @@ class FundDetailPage extends ConsumerWidget {
                           onSelectPeriod: notifier.selectPeriod,
                         ),
                       ),
-                      if (state.holdings.isNotEmpty) ...[
-                        SliverPersistentHeader(
-                          pinned: true,
-                          delegate: FundHoldingsHeaderDelegate(
-                            reportDate: state.holdings.reportDate,
-                            count: state.holdings.items.length,
+                      SliverPersistentHeader(
+                        pinned: true,
+                        delegate: FundDetailTabsHeaderDelegate(
+                          tab: state.bottomTab,
+                          onSelect: notifier.selectBottomTab,
+                          holdingsCount: state.holdings.items.length,
+                          newsCount: state.news.length,
+                          reportDate: state.holdings.reportDate,
+                        ),
+                      ),
+                      if (state.bottomTab == FundDetailBottomTab.holdings)
+                        ..._holdingsSlivers(state)
+                      else
+                        SliverToBoxAdapter(
+                          child: FundNewsList(
+                            items: state.news,
+                            loading: state.newsLoading,
+                            error: state.newsError,
+                            onRetry: notifier.loadNews,
                           ),
                         ),
-                        SliverList.separated(
-                          itemCount: state.holdings.items.length,
-                          separatorBuilder: (_, _) => const Divider(height: 1),
-                          itemBuilder: (context, index) {
-                            return FundHoldingTile(
-                              holding: state.holdings.items[index],
-                            );
-                          },
-                        ),
-                        const SliverToBoxAdapter(child: SizedBox(height: 24)),
-                      ],
                     ],
                   ),
                 ),
     );
+  }
+
+  List<Widget> _holdingsSlivers(FundDetailState state) {
+    if (state.holdings.isEmpty) {
+      return [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: Text(
+              '暂无持仓明细',
+              textAlign: TextAlign.center,
+              style: AppTextStyles.caption(),
+            ),
+          ),
+        ),
+      ];
+    }
+    return [
+      if (state.holdings.reportDate != null &&
+          state.holdings.reportDate!.isNotEmpty)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+            child: Text(
+              '截至 ${state.holdings.reportDate}',
+              style: AppTextStyles.caption(),
+            ),
+          ),
+        ),
+      SliverList.separated(
+        itemCount: state.holdings.items.length,
+        separatorBuilder: (_, _) => const Divider(height: 1),
+        itemBuilder: (context, index) {
+          return FundHoldingTile(holding: state.holdings.items[index]);
+        },
+      ),
+      const SliverToBoxAdapter(child: SizedBox(height: 24)),
+    ];
   }
 }
