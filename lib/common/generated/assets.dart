@@ -20,6 +20,9 @@ class $AssetsImagesGen {
   final AssetGenImage commonError = const AssetGenImage(
     'assets/images/common_error.png',
   );
+  final AssetGenImage dollarNewRotate = const AssetGenImage(
+    'assets/images/dollar_new_rotate.png',
+  );
   final AssetGenImage dollarRotate = const AssetGenImage(
     'assets/images/dollar_rotate.gif',
   );

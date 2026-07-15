@@ -29,7 +29,7 @@ class DollarLoadingCrowd extends StatelessWidget {
                       math.sin(i * 1.15) * (40 + i * 5),
                     ),
                     child: CommonImage(
-                      Assets.images.dollarRotate,
+                      Assets.images.dollarNewRotate,
                       width: sizes[i],
                       height: sizes[i],
                       animated: true,
