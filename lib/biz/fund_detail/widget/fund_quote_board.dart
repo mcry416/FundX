@@ -16,6 +16,8 @@ class FundQuoteBoard extends StatelessWidget {
     required this.yesterdayChangePercent,
     required this.onEditPosition,
     required this.onOpenAiChat,
+    this.scrubNav,
+    this.scrubChangePercent,
   });
 
   final FundValuation valuation;
@@ -25,9 +27,18 @@ class FundQuoteBoard extends StatelessWidget {
   final VoidCallback onEditPosition;
   final VoidCallback onOpenAiChat;
 
+  /// 图表滑动时临时展示的净值 / 涨跌幅；均为 null 表示显示最新估值
+  final double? scrubNav;
+  final double? scrubChangePercent;
+
   @override
   Widget build(BuildContext context) {
-    final accent = MarketColors.of(context).trend(valuation.isUp);
+    final scrubbing = scrubNav != null;
+    final displayNav = scrubNav ?? valuation.estimatedNav;
+    final displayChange = scrubbing
+        ? (scrubChangePercent ?? 0)
+        : valuation.estimatedChangePercent;
+    final accent = MarketColors.of(context).trend(displayChange >= 0);
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     final hasPosition = positionAmount != null && positionAmount! > 0;
     final today = WatchlistUtil.todayRealtimePnl(
@@ -51,16 +62,14 @@ class FundQuoteBoard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                FundDetailUtil.formatNav(valuation.estimatedNav),
+                FundDetailUtil.formatNav(displayNav),
                 style: AppTextStyles.metric(fontSize: 32, color: accent),
               ),
               const SizedBox(width: 12),
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Text(
-                  FundDetailUtil.formatChangePercent(
-                    valuation.estimatedChangePercent,
-                  ),
+                  FundDetailUtil.formatChangePercent(displayChange),
                   style: AppTextStyles.metricSecondary(fontSize: 16, color: accent),
                 ),
               ),

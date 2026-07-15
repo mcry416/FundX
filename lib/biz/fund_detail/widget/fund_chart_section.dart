@@ -16,6 +16,7 @@ class FundChartSection extends StatelessWidget {
     required this.navPoints,
     required this.chartLoading,
     required this.onSelectPeriod,
+    this.onScrub,
   });
 
   final WatchFund fund;
@@ -24,6 +25,7 @@ class FundChartSection extends StatelessWidget {
   final List<NavPoint> navPoints;
   final bool chartLoading;
   final ValueChanged<ChartPeriod> onSelectPeriod;
+  final ChartScrubCallback? onScrub;
 
   @override
   Widget build(BuildContext context) {
@@ -94,8 +96,8 @@ class FundChartSection extends StatelessWidget {
                 : Padding(
                     padding: const EdgeInsets.fromLTRB(8, 0, 16, 8),
                     child: period.isIntraday
-                        ? IntradayLineChart(points: intraday)
-                        : NavLineChart(points: navPoints),
+                        ? IntradayLineChart(points: intraday, onScrub: onScrub)
+                        : NavLineChart(points: navPoints, onScrub: onScrub),
                   ),
           ),
         ],

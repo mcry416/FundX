@@ -16,12 +16,20 @@ import '../widget/fund_detail_tabs_header.dart';
 import '../widget/fund_holdings_section.dart';
 import '../widget/fund_quote_board.dart';
 
-class FundDetailPage extends ConsumerWidget {
+class FundDetailPage extends ConsumerStatefulWidget {
   const FundDetailPage({super.key, required this.fund});
 
   final WatchFund fund;
 
-  Future<void> _editPosition(BuildContext context, WidgetRef ref, WatchFund current) async {
+  @override
+  ConsumerState<FundDetailPage> createState() => _FundDetailPageState();
+}
+
+class _FundDetailPageState extends ConsumerState<FundDetailPage> {
+  /// 图表滑动预览；null 表示展示最新估值
+  NavPoint? _scrubPoint;
+
+  Future<void> _editPosition(BuildContext context, WatchFund current) async {
     final result = await showPositionEditDialog(
       context: context,
       fundName: current.name,
@@ -54,17 +62,39 @@ class FundDetailPage extends ConsumerWidget {
     );
   }
 
+  void _onScrub(NavPoint? point) {
+    if (_scrubPoint?.value == point?.value &&
+        _scrubPoint?.changePercent == point?.changePercent &&
+        _scrubPoint?.date == point?.date) {
+      return;
+    }
+    setState(() => _scrubPoint = point);
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    final fund = widget.fund;
     final state = ref.watch(fundDetailProvider(fund.code));
     final notifier = ref.read(fundDetailProvider(fund.code).notifier);
     final watchFund = ref.watch(
       watchlistProvider.select((s) => s.fundOf(fund.code) ?? fund),
     );
     final market = MarketColors.of(context);
-    final isUp = state.valuation?.isUp ?? true;
-    final barColor = state.valuation == null ? null : market.trend(isUp);
+
+    final scrub = _scrubPoint;
+    final trendPct = scrub?.changePercent ?? state.valuation?.estimatedChangePercent;
+    final isUp = trendPct == null ? true : trendPct >= 0;
+    final barColor = state.valuation == null && scrub == null
+        ? null
+        : market.trend(isUp);
     final onBar = barColor == null ? null : market.onTrend;
+
+    // 切换周期时清除滑动预览
+    ref.listen(fundDetailProvider(fund.code).select((s) => s.period), (_, _) {
+      if (_scrubPoint != null) {
+        setState(() => _scrubPoint = null);
+      }
+    });
 
     return Scaffold(
       appBar: AppBar(
@@ -133,7 +163,9 @@ class FundDetailPage extends ConsumerWidget {
                             costAmount: watchFund.costAmount,
                             yesterdayChangePercent: state.yesterdayChangePercent ??
                                 ref.watch(watchlistProvider).yesterdayChangeOf(watchFund.code),
-                            onEditPosition: () => _editPosition(context, ref, watchFund),
+                            scrubNav: scrub?.value,
+                            scrubChangePercent: scrub?.changePercent,
+                            onEditPosition: () => _editPosition(context, watchFund),
                             onOpenAiChat: () =>
                                 _openAiChat(context, watchFund, state.valuation),
                           ),
@@ -146,6 +178,7 @@ class FundDetailPage extends ConsumerWidget {
                           navPoints: state.activeNavPoints,
                           chartLoading: state.chartLoading,
                           onSelectPeriod: notifier.selectPeriod,
+                          onScrub: _onScrub,
                         ),
                       ),
                       SliverPersistentHeader(

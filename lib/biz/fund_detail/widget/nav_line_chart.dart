@@ -7,11 +7,20 @@ import '../../../common/models/fund_models.dart';
 import '../../../common/theme/market_colors.dart';
 import '../util/fund_detail_util.dart';
 
+/// 图表滑动预览：point 非空表示按下中；null 表示手指离开，恢复最新
+typedef ChartScrubCallback = void Function(NavPoint? point);
+
 class NavLineChart extends StatelessWidget {
-  const NavLineChart({super.key, required this.points, this.isIntraday = false});
+  const NavLineChart({
+    super.key,
+    required this.points,
+    this.isIntraday = false,
+    this.onScrub,
+  });
 
   final List<NavPoint> points;
   final bool isIntraday;
+  final ChartScrubCallback? onScrub;
 
   @override
   Widget build(BuildContext context) {
@@ -87,17 +96,42 @@ class NavLineChart extends StatelessWidget {
           touchTooltipData: LineTouchTooltipData(
             getTooltipItems: (touched) {
               return touched.map((t) {
-                final p = points[t.x.toInt()];
+                final p = points[t.x.toInt().clamp(0, points.length - 1)];
                 final label = isIntraday
                     ? DateFormat('HH:mm').format(p.date)
                     : DateFormat('yyyy-MM-dd').format(p.date);
+                final chg = p.changePercent == null
+                    ? ''
+                    : '\n${FundDetailUtil.formatChangePercent(p.changePercent!)}';
                 return LineTooltipItem(
-                  '$label\n${p.value.toStringAsFixed(4)}',
+                  '$label\n${p.value.toStringAsFixed(4)}$chg',
                   AppTextStyles.number(fontSize: 12, color: Colors.white),
                 );
               }).toList();
             },
           ),
+          touchCallback: (event, response) {
+            final scrub = onScrub;
+            if (scrub == null) return;
+
+            final ended = event is FlPanEndEvent ||
+                event is FlPanCancelEvent ||
+                event is FlPointerExitEvent ||
+                event is FlLongPressEnd ||
+                event is FlTapUpEvent ||
+                event is FlTapCancelEvent;
+            if (ended) {
+              scrub(null);
+              return;
+            }
+
+            final spotsTouched = response?.lineBarSpots;
+            if (spotsTouched == null || spotsTouched.isEmpty) {
+              return;
+            }
+            final i = spotsTouched.first.x.round().clamp(0, points.length - 1);
+            scrub(_enrichedPoint(points, i));
+          },
         ),
         lineBarsData: [
           LineChartBarData(
@@ -126,10 +160,21 @@ class NavLineChart extends StatelessWidget {
   }
 }
 
+NavPoint _enrichedPoint(List<NavPoint> points, int i) {
+  final p = points[i];
+  if (p.changePercent != null) return p;
+  if (i > 0 && points[i - 1].value != 0) {
+    final chg = (p.value - points[i - 1].value) / points[i - 1].value * 100;
+    return NavPoint(date: p.date, value: p.value, changePercent: chg);
+  }
+  return NavPoint(date: p.date, value: p.value, changePercent: 0);
+}
+
 class IntradayLineChart extends StatelessWidget {
-  const IntradayLineChart({super.key, required this.points});
+  const IntradayLineChart({super.key, required this.points, this.onScrub});
 
   final List<IntradayPoint> points;
+  final ChartScrubCallback? onScrub;
 
   @override
   Widget build(BuildContext context) {
@@ -139,6 +184,7 @@ class IntradayLineChart extends StatelessWidget {
     return NavLineChart(
       points: FundDetailUtil.intradayToNavPoints(points),
       isIntraday: true,
+      onScrub: onScrub,
     );
   }
 }
