@@ -40,6 +40,55 @@ class IntradayPoint {
   final double changePercent;
 }
 
+class FundHolding {
+  const FundHolding({
+    required this.code,
+    required this.name,
+    required this.weight,
+    this.changePercent,
+    this.changeType,
+    this.market,
+  });
+
+  final String code;
+  final String name;
+  final double weight;
+  final double? changePercent;
+  final String? changeType;
+  final String? market;
+
+  bool get isUp => (changePercent ?? 0) >= 0;
+}
+
+class FundHoldingsSnapshot {
+  const FundHoldingsSnapshot({
+    required this.items,
+    this.reportDate,
+  });
+
+  final List<FundHolding> items;
+  final String? reportDate;
+
+  bool get isEmpty => items.isEmpty;
+  bool get isNotEmpty => items.isNotEmpty;
+}
+
+/// 图表周期
+enum ChartPeriod {
+  intraday('分时'),
+  month1('近1个月'),
+  month3('近3个月'),
+  month6('近6个月'),
+  year1('近1年'),
+  year3('近3年'),
+  sinceInception('成立以来');
+
+  const ChartPeriod(this.label);
+  final String label;
+
+  bool get isIntraday => this == ChartPeriod.intraday;
+}
+
 class WatchFund {
   const WatchFund({required this.code, required this.name});
 

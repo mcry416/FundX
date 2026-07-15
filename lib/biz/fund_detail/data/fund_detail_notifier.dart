@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/service/fund_api.dart';
+import '../../../common/models/fund_models.dart';
 import '../../../common/util/fund_log.dart';
 import '../service/fund_detail_service.dart';
 import 'fund_detail_state.dart';
@@ -25,15 +26,20 @@ class FundDetailNotifier extends Notifier<FundDetailState> {
     FundLog.i('fundDetail load code=$code');
     state = state.copyWith(loading: true, clearError: true);
     try {
-      final data = await _service.fetchAll(code);
+      final data = await _service.fetchBootstrap(code);
       state = FundDetailState(
         loading: false,
         valuation: data.valuation,
-        history: data.history,
         intraday: data.intraday,
+        holdings: data.holdings,
+        period: ChartPeriod.intraday,
+        periodPoints: {
+          ChartPeriod.month1: data.month1,
+        },
       );
       FundLog.i(
-        'fundDetail load ok history=${data.history.length} intraday=${data.intraday.length}',
+        'fundDetail load ok intraday=${data.intraday.length} '
+        'holdings=${data.holdings.items.length} month1=${data.month1.length}',
       );
     } catch (e, st) {
       FundLog.e('fundDetail load failed', error: e, stack: st);
@@ -41,6 +47,26 @@ class FundDetailNotifier extends Notifier<FundDetailState> {
         loading: false,
         error: e is FundApiException ? e.message : e.toString(),
       );
+    }
+  }
+
+  Future<void> selectPeriod(ChartPeriod period) async {
+    if (state.period == period) return;
+    state = state.copyWith(period: period);
+
+    if (period.isIntraday) return;
+    if (state.periodPoints.containsKey(period)) return;
+
+    state = state.copyWith(chartLoading: true);
+    try {
+      final points = await _service.fetchChartPoints(code, period);
+      final map = Map<ChartPeriod, List<NavPoint>>.from(state.periodPoints)
+        ..[period] = points;
+      state = state.copyWith(periodPoints: map, chartLoading: false);
+      FundLog.i('chart period=${period.label} points=${points.length}');
+    } catch (e, st) {
+      FundLog.e('chart period load failed ${period.label}', error: e, stack: st);
+      state = state.copyWith(chartLoading: false);
     }
   }
 }

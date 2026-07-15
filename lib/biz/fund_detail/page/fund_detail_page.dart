@@ -4,48 +4,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme/app_text_styles.dart';
 import '../../../common/models/fund_models.dart';
 import '../data/fund_detail_notifier.dart';
-import '../widget/fund_metric_row.dart';
-import '../widget/nav_line_chart.dart';
+import '../widget/fund_chart_section.dart';
+import '../widget/fund_holdings_section.dart';
+import '../widget/fund_quote_board.dart';
 
-class FundDetailPage extends ConsumerStatefulWidget {
+class FundDetailPage extends ConsumerWidget {
   const FundDetailPage({super.key, required this.fund});
 
   final WatchFund fund;
 
   @override
-  ConsumerState<FundDetailPage> createState() => _FundDetailPageState();
-}
-
-class _FundDetailPageState extends ConsumerState<FundDetailPage>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tabController;
-
-  @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(length: 2, vsync: this);
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final state = ref.watch(fundDetailProvider(widget.fund.code));
-    final notifier = ref.read(fundDetailProvider(widget.fund.code).notifier);
-    final v = state.valuation;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(fundDetailProvider(fund.code));
+    final notifier = ref.read(fundDetailProvider(fund.code).notifier);
 
     return Scaffold(
       appBar: AppBar(
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.fund.name, style: AppTextStyles.title()),
+            Text(fund.name, style: AppTextStyles.title()),
             Text(
-              widget.fund.code,
+              fund.code,
               style: AppTextStyles.code(
                 fontSize: 12,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -59,13 +39,6 @@ class _FundDetailPageState extends ConsumerState<FundDetailPage>
             icon: const Icon(Icons.refresh),
           ),
         ],
-        bottom: TabBar(
-          controller: _tabController,
-          tabs: const [
-            Tab(text: '分时估值'),
-            Tab(text: '历史净值'),
-          ],
-        ),
       ),
       body: state.loading
           ? const Center(child: CircularProgressIndicator())
@@ -83,26 +56,46 @@ class _FundDetailPageState extends ConsumerState<FundDetailPage>
                     ),
                   ),
                 )
-              : Column(
-                  children: [
-                    if (v != null) FundMetricRow(valuation: v),
-                    const SizedBox(height: 8),
-                    Expanded(
-                      child: TabBarView(
-                        controller: _tabController,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(8, 8, 16, 16),
-                            child: IntradayLineChart(points: state.intraday),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(8, 8, 16, 16),
-                            child: NavLineChart(points: state.history),
-                          ),
-                        ],
+              : RefreshIndicator(
+                  onRefresh: notifier.load,
+                  child: CustomScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
+                      if (state.valuation != null)
+                        SliverToBoxAdapter(
+                          child: FundQuoteBoard(valuation: state.valuation!),
+                        ),
+                      SliverToBoxAdapter(
+                        child: FundChartSection(
+                          fund: fund,
+                          period: state.period,
+                          intraday: state.intraday,
+                          navPoints: state.activeNavPoints,
+                          chartLoading: state.chartLoading,
+                          onSelectPeriod: notifier.selectPeriod,
+                        ),
                       ),
-                    ),
-                  ],
+                      if (state.holdings.isNotEmpty) ...[
+                        SliverPersistentHeader(
+                          pinned: true,
+                          delegate: FundHoldingsHeaderDelegate(
+                            reportDate: state.holdings.reportDate,
+                            count: state.holdings.items.length,
+                          ),
+                        ),
+                        SliverList.separated(
+                          itemCount: state.holdings.items.length,
+                          separatorBuilder: (_, _) => const Divider(height: 1),
+                          itemBuilder: (context, index) {
+                            return FundHoldingTile(
+                              holding: state.holdings.items[index],
+                            );
+                          },
+                        ),
+                        const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                      ],
+                    ],
+                  ),
                 ),
     );
   }

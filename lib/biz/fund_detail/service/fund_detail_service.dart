@@ -4,7 +4,6 @@ import '../../../app/network/providers.dart';
 import '../../../app/service/fund_api.dart';
 import '../../../common/models/fund_models.dart';
 
-/// 详情页接口数据解析
 class FundDetailService {
   FundDetailService(this._api);
 
@@ -12,23 +11,49 @@ class FundDetailService {
 
   Future<FundValuation> fetchValuation(String code) => _api.fetchValuation(code);
 
-  Future<List<NavPoint>> fetchNavHistory(String code) =>
-      _api.fetchNavHistory(code);
-
   Future<List<IntradayPoint>> fetchIntraday(String code) =>
       _api.fetchIntraday(code);
 
-  Future<({FundValuation valuation, List<NavPoint> history, List<IntradayPoint> intraday})>
-      fetchAll(String code) async {
+  Future<FundHoldingsSnapshot> fetchHoldings(String code) =>
+      _api.fetchHoldings(code);
+
+  Future<List<NavPoint>> fetchChartPoints(String code, ChartPeriod period) async {
+    switch (period) {
+      case ChartPeriod.intraday:
+        return const [];
+      case ChartPeriod.month1:
+        return _api.fetchNavByRange(code, 'y');
+      case ChartPeriod.month3:
+        return _api.fetchNavByRange(code, '3y');
+      case ChartPeriod.month6:
+        return _api.fetchNavByRange(code, '6y');
+      case ChartPeriod.year1:
+        return _api.fetchNavByRange(code, 'n');
+      case ChartPeriod.year3:
+        return _api.fetchNavByRange(code, '3n');
+      case ChartPeriod.sinceInception:
+        return _api.fetchNavByRange(code, 'ln');
+    }
+  }
+
+  Future<
+      ({
+        FundValuation valuation,
+        List<IntradayPoint> intraday,
+        FundHoldingsSnapshot holdings,
+        List<NavPoint> month1,
+      })> fetchBootstrap(String code) async {
     final results = await Future.wait([
       fetchValuation(code),
-      fetchNavHistory(code),
       fetchIntraday(code),
+      fetchHoldings(code),
+      fetchChartPoints(code, ChartPeriod.month1),
     ]);
     return (
       valuation: results[0] as FundValuation,
-      history: results[1] as List<NavPoint>,
-      intraday: results[2] as List<IntradayPoint>,
+      intraday: results[1] as List<IntradayPoint>,
+      holdings: results[2] as FundHoldingsSnapshot,
+      month1: results[3] as List<NavPoint>,
     );
   }
 }

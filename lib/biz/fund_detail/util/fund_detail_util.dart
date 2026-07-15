@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../common/models/fund_models.dart';
 
-/// 详情页 IPO：图表数据转换、展示文案
 class FundDetailUtil {
   FundDetailUtil._();
 
@@ -33,11 +32,22 @@ class FundDetailUtil {
     return '$sign${value.toStringAsFixed(2)}%';
   }
 
+  static String formatWeight(double value) => '${value.toStringAsFixed(2)}%';
+
   static Color trendColor(bool isUp) =>
       isUp ? const Color(0xFFE53935) : const Color(0xFF43A047);
 
   static String metaLine(FundValuation v) {
     final est = v.estimateTime.isEmpty ? '--' : v.estimateTime;
     return '估值时间 $est · 净值日 ${v.navDate}';
+  }
+
+  /// 区间涨跌（首尾净值）
+  static double? rangeChangePercent(List<NavPoint> points) {
+    if (points.length < 2) return null;
+    final first = points.first.value;
+    final last = points.last.value;
+    if (first == 0) return null;
+    return (last - first) / first * 100;
   }
 }

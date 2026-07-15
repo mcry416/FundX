@@ -263,6 +263,154 @@ class FundApi {
     return _fetchIntradayFromEastmoney(c);
   }
 
+  /// 多周期历史净值（东财 FundNetDiagram）
+  /// RANGE: y/3y/6y/n/3n/5n/ln
+  Future<List<NavPoint>> fetchNavByRange(String code, String range) async {
+    final c = _normalizeCode(code);
+    final url =
+        'https://fundmobapi.eastmoney.com/FundMApi/FundNetDiagram.ashx'
+        '?FCODE=$c&RANGE=$range&deviceid=Wap&plat=Wap&product=EFund&version=2.0.0'
+        '&_=${DateTime.now().millisecondsSinceEpoch}';
+    FundLog.i('navByRange GET range=$range $url');
+    final res = await _dio.get<dynamic>(url);
+    final root = res.data;
+    if (root is! Map) return const [];
+    final list = root['Datas'];
+    if (list is! List) return const [];
+
+    final points = <NavPoint>[];
+    for (final item in list) {
+      if (item is! Map) continue;
+      final date = DateTime.tryParse(item['FSRQ']?.toString() ?? '');
+      final nav = _asDouble(item['DWJZ']);
+      if (date == null || nav == null) continue;
+      points.add(
+        NavPoint(
+          date: date,
+          value: nav,
+          changePercent: _asDouble(item['JZZZL']),
+        ),
+      );
+    }
+    points.sort((a, b) => a.date.compareTo(b.date));
+    return points;
+  }
+
+  /// 近 N 年：拉成立以来再截取
+  Future<List<NavPoint>> fetchNavLastYears(String code, int years) async {
+    final all = await fetchNavByRange(code, 'ln');
+    if (all.isEmpty) return all;
+    final cutoff = DateTime.now().subtract(Duration(days: 365 * years));
+    final filtered = all.where((p) => !p.date.isBefore(cutoff)).toList();
+    return filtered.length >= 2 ? filtered : all;
+  }
+
+  /// 基金前十大重仓股 + 行情涨跌
+  Future<FundHoldingsSnapshot> fetchHoldings(String code) async {
+    final c = _normalizeCode(code);
+    final url =
+        'https://fundmobapi.eastmoney.com/FundMNewApi/FundMNInverstPosition'
+        '?FCODE=$c&deviceid=Wap&plat=Wap&product=EFund&version=2.0.0'
+        '&_=${DateTime.now().millisecondsSinceEpoch}';
+    FundLog.i('holdings GET $url');
+    final res = await _dio.get<dynamic>(url);
+    final root = res.data;
+    if (root is! Map) return const FundHoldingsSnapshot(items: []);
+
+    final datas = root['Datas'];
+    final reportDate = root['Expansion']?.toString();
+    if (datas is! Map) return FundHoldingsSnapshot(items: const [], reportDate: reportDate);
+
+    final stocks = datas['fundStocks'];
+    if (stocks is! List || stocks.isEmpty) {
+      return FundHoldingsSnapshot(items: const [], reportDate: reportDate);
+    }
+
+    final items = <FundHolding>[];
+    for (final raw in stocks) {
+      if (raw is! Map) continue;
+      final code = (raw['GPDM'] as String?)?.trim() ?? '';
+      final name = (raw['GPJC'] as String?)?.trim() ?? code;
+      final weight = _asDouble(raw['JZBL']) ?? 0;
+      if (code.isEmpty) continue;
+      items.add(
+        FundHolding(
+          code: code,
+          name: name,
+          weight: weight,
+          changeType: raw['PCTNVCHGTYPE']?.toString(),
+          market: (raw['NEWTEXCH'] ?? raw['TEXCH'])?.toString(),
+        ),
+      );
+    }
+
+    final quoted = await _enrichHoldingQuotes(items);
+    return FundHoldingsSnapshot(items: quoted, reportDate: reportDate);
+  }
+
+  Future<List<FundHolding>> _enrichHoldingQuotes(List<FundHolding> items) async {
+    if (items.isEmpty) return items;
+    try {
+      final secids = <String>[];
+      for (final h in items) {
+        final sid = _toSecid(h.code, h.market);
+        if (sid != null) secids.add(sid);
+      }
+      if (secids.isEmpty) return items;
+
+      final url =
+          'https://push2.eastmoney.com/api/qt/ulist.np/get'
+          '?fltt=2&fields=f2,f3,f12,f14&secids=${secids.join(',')}';
+      final res = await _dio.get<dynamic>(url);
+      final root = res.data;
+      if (root is! Map) return items;
+      final data = root['data'];
+      if (data is! Map) return items;
+      final diff = data['diff'];
+      if (diff is! List) return items;
+
+      final byCode = <String, double>{};
+      for (final row in diff) {
+        if (row is! Map) continue;
+        final code = row['f12']?.toString();
+        final chg = _asDouble(row['f3']);
+        if (code != null && chg != null) byCode[code] = chg;
+      }
+
+      return [
+        for (final h in items)
+          FundHolding(
+            code: h.code,
+            name: h.name,
+            weight: h.weight,
+            changePercent: byCode[h.code] ?? h.changePercent,
+            changeType: h.changeType,
+            market: h.market,
+          ),
+      ];
+    } catch (e) {
+      FundLog.i('enrich holding quotes skipped: $e');
+      return items;
+    }
+  }
+
+  /// 1=沪 0=深；科创板/创业板等按代码推断
+  String? _toSecid(String code, String? market) {
+    final c = code.trim();
+    if (c.isEmpty) return null;
+    if (RegExp(r'^[0-9]{5}$').hasMatch(c) || c.startsWith('0') && c.length == 5) {
+      // HK-ish skip for MVP
+    }
+    if (!RegExp(r'^\d{6}$').hasMatch(c)) return null;
+
+    final m = market?.trim();
+    if (m == '1') return '1.$c';
+    if (m == '0') return '0.$c';
+
+    if (c.startsWith('6') || c.startsWith('9')) return '1.$c';
+    return '0.$c';
+  }
+
   Future<List<IntradayPoint>> _fetchIntradayFromSina(String code) async {
     try {
       final url =
