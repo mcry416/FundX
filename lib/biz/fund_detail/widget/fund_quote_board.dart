@@ -13,11 +13,13 @@ class FundQuoteBoard extends StatelessWidget {
     required this.valuation,
     required this.positionAmount,
     required this.onEditPosition,
+    required this.onOpenAiChat,
   });
 
   final FundValuation valuation;
   final double? positionAmount;
   final VoidCallback onEditPosition;
+  final VoidCallback onOpenAiChat;
 
   @override
   Widget build(BuildContext context) {
@@ -134,6 +136,15 @@ class FundQuoteBoard extends StatelessWidget {
                   ],
                 ),
               ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.tonalIcon(
+              onPressed: onOpenAiChat,
+              icon: const Icon(Icons.auto_awesome, size: 18),
+              label: Text('AI · 智者咨金', style: AppTextStyles.title(fontSize: 14)),
             ),
           ),
           const SizedBox(height: 8),

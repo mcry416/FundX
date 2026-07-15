@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme/app_text_styles.dart';
 import '../../../common/models/fund_models.dart';
 import '../../../common/theme/market_colors.dart';
+import '../../ai_chat/page/ai_chat_page.dart';
 import '../../watchlist/data/watchlist_notifier.dart';
 import '../../watchlist/widget/position_edit_dialog.dart';
 import '../data/fund_detail_notifier.dart';
@@ -27,6 +28,17 @@ class FundDetailPage extends ConsumerWidget {
     final amount =
         result.action == PositionEditAction.cleared ? null : result.amount;
     await ref.read(watchlistProvider.notifier).updatePosition(current.code, amount);
+  }
+
+  void _openAiChat(BuildContext context, WatchFund current, FundValuation? valuation) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => AiChatPage(
+          focusFund: current,
+          focusValuation: valuation,
+        ),
+      ),
+    );
   }
 
   @override
@@ -67,6 +79,11 @@ class FundDetailPage extends ConsumerWidget {
         ),
         actions: [
           IconButton(
+            tooltip: 'AI · 智者咨金',
+            onPressed: () => _openAiChat(context, watchFund, state.valuation),
+            icon: const Icon(Icons.auto_awesome),
+          ),
+          IconButton(
             onPressed: state.loading ? null : notifier.load,
             icon: const Icon(Icons.refresh),
           ),
@@ -99,6 +116,8 @@ class FundDetailPage extends ConsumerWidget {
                             valuation: state.valuation!,
                             positionAmount: watchFund.positionAmount,
                             onEditPosition: () => _editPosition(context, ref, watchFund),
+                            onOpenAiChat: () =>
+                                _openAiChat(context, watchFund, state.valuation),
                           ),
                         ),
                       SliverToBoxAdapter(

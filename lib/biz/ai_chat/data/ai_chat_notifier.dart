@@ -2,11 +2,37 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/prefs/deepseek_api_key_provider.dart';
+import '../../../common/models/fund_models.dart';
 import '../../../common/util/fund_log.dart';
 import '../../watchlist/data/watchlist_notifier.dart';
+import '../../watchlist/util/watchlist_util.dart';
 import '../service/ai_prompt.dart';
 import '../service/deepseek_client.dart';
 import 'ai_chat_state.dart';
+
+/// 进入智者咨金页时的可选上下文（如从基金详情带入）
+class AiChatEntry {
+  const AiChatEntry({this.focusFund, this.focusValuation});
+
+  final WatchFund? focusFund;
+  final FundValuation? focusValuation;
+
+  @override
+  bool operator ==(Object other) {
+    return other is AiChatEntry &&
+        other.focusFund?.code == focusFund?.code &&
+        other.focusValuation?.estimatedChangePercent ==
+            focusValuation?.estimatedChangePercent &&
+        other.focusValuation?.estimatedNav == focusValuation?.estimatedNav;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        focusFund?.code,
+        focusValuation?.estimatedChangePercent,
+        focusValuation?.estimatedNav,
+      );
+}
 
 final deepseekDioProvider = Provider<Dio>((ref) {
   return Dio(
@@ -21,10 +47,14 @@ final deepseekClientProvider = Provider<DeepseekClient>((ref) {
   return DeepseekClient(ref.watch(deepseekDioProvider));
 });
 
-final aiChatProvider =
-    NotifierProvider.autoDispose<AiChatNotifier, AiChatState>(AiChatNotifier.new);
+final aiChatProvider = NotifierProvider.autoDispose
+    .family<AiChatNotifier, AiChatState, AiChatEntry>(AiChatNotifier.new);
 
 class AiChatNotifier extends Notifier<AiChatState> {
+  AiChatNotifier(this.entry);
+
+  final AiChatEntry entry;
+
   CancelToken? _cancel;
   PortfolioOpening? _lastOpening;
 
@@ -65,6 +95,19 @@ class AiChatNotifier extends Notifier<AiChatState> {
       return;
     }
 
+    final focus = entry.focusFund;
+    if (focus != null) {
+      state = state.copyWith(
+        messages: [
+          if (opening != null) _portfolioMessage(opening),
+        ],
+        bootstrapped: true,
+      );
+      final valuation = entry.focusValuation ?? watch.valuationOf(focus.code);
+      await askAboutFund(focus, valuation);
+      return;
+    }
+
     if (opening == null) {
       state = state.copyWith(
         messages: [
@@ -87,7 +130,6 @@ class AiChatNotifier extends Notifier<AiChatState> {
       userApiContent: opening.apiUserPrompt,
       replyKind: AiMessageKind.advice,
       adviceActions: _actionsFor(opening),
-      // 持仓文案已在卡片展示，不在对话流重复刷一长段用户气泡
       appendUserTextBubble: false,
     );
   }
@@ -146,6 +188,40 @@ class AiChatNotifier extends Notifier<AiChatState> {
         '这只基金适合什么市场环境？',
         '同类基金有什么对照角度？',
         '若继续持有要注意什么？',
+      ],
+    );
+  }
+
+  /// 从基金详情进入：可无持仓金额，也能追问该基金
+  Future<void> askAboutFund(WatchFund fund, FundValuation? valuation) async {
+    final change = valuation?.estimatedChangePercent;
+    final pnl = WatchlistUtil.estimatedPnl(fund.positionAmount, change);
+    final buf = StringBuffer()
+      ..writeln('请分析基金「${fund.name}」（${fund.code}）。');
+    if (valuation != null) {
+      buf.writeln(
+        '最新估算净值 ${WatchlistUtil.formatNav(valuation.estimatedNav)}，'
+        '估算涨跌 ${WatchlistUtil.formatChangePercent(valuation.estimatedChangePercent)}'
+        '${valuation.estimateTime.isEmpty ? '' : '，估值时间 ${valuation.estimateTime}'}。',
+      );
+    }
+    if (fund.hasPosition && pnl != null) {
+      buf.writeln(
+        '我当前持仓约 ${WatchlistUtil.formatAmount(fund.positionAmount!)} 元，'
+        '估算盈亏 ${WatchlistUtil.formatMoney(pnl)} 元。',
+      );
+    } else {
+      buf.writeln('我尚未填写该基金持仓金额，请从基金本身与相关板块角度解读。');
+    }
+    buf.writeln('请说明今日/近期可能驱动因素、主要风险与观察点，不构成投资建议。');
+
+    await sendUserMessage(
+      buf.toString(),
+      replyKind: AiMessageKind.advice,
+      adviceActions: [
+        '这只基金风格与持仓偏好？',
+        '相关板块最近怎么看？',
+        '有哪些风险需要盯着？',
       ],
     );
   }

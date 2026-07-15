@@ -4,13 +4,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/prefs/deepseek_api_key_provider.dart';
 import '../../../app/theme/app_text_styles.dart';
+import '../../../common/models/fund_models.dart';
 import '../data/ai_chat_notifier.dart';
 import '../data/ai_chat_state.dart';
 import '../widget/advice_message_card.dart';
 import '../widget/portfolio_message_card.dart';
 
 class AiChatPage extends ConsumerStatefulWidget {
-  const AiChatPage({super.key});
+  const AiChatPage({
+    super.key,
+    this.focusFund,
+    this.focusValuation,
+  });
+
+  /// 从基金详情进入时聚焦该基金
+  final WatchFund? focusFund;
+  final FundValuation? focusValuation;
 
   @override
   ConsumerState<AiChatPage> createState() => _AiChatPageState();
@@ -19,6 +28,11 @@ class AiChatPage extends ConsumerStatefulWidget {
 class _AiChatPageState extends ConsumerState<AiChatPage> {
   final _controller = TextEditingController();
   final _scroll = ScrollController();
+
+  late final AiChatEntry _entry = AiChatEntry(
+    focusFund: widget.focusFund,
+    focusValuation: widget.focusValuation,
+  );
 
   @override
   void dispose() {
@@ -41,18 +55,18 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
   Future<void> _send() async {
     final text = _controller.text;
     _controller.clear();
-    await ref.read(aiChatProvider.notifier).sendUserMessage(text);
+    await ref.read(aiChatProvider(_entry).notifier).sendUserMessage(text);
   }
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(aiChatProvider);
+    final state = ref.watch(aiChatProvider(_entry));
     final keyState = ref.watch(deepseekApiKeyProvider);
     final hasKey = (keyState.asData?.value ?? '').isNotEmpty;
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
-    final notifier = ref.read(aiChatProvider.notifier);
+    final notifier = ref.read(aiChatProvider(_entry).notifier);
 
-    ref.listen(aiChatProvider, (prev, next) {
+    ref.listen(aiChatProvider(_entry), (prev, next) {
       final prevLen = prev?.messages.lastOrNull?.content.length ?? 0;
       final nextLen = next.messages.lastOrNull?.content.length ?? 0;
       if (prev?.messages.length != next.messages.length ||
@@ -63,7 +77,12 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('智者咨金', style: AppTextStyles.title()),
+        title: Text(
+          widget.focusFund == null
+              ? '智者咨金'
+              : '智者咨金 · ${widget.focusFund!.name}',
+          style: AppTextStyles.title(),
+        ),
         actions: [
           if (state.streaming)
             TextButton(
