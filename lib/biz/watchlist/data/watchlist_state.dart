@@ -11,6 +11,7 @@ class WatchlistState {
     required this.refreshing,
     required this.displayMode,
     required this.sort,
+    this.yesterdayChangePercents = const {},
   });
 
   factory WatchlistState.initial() => const WatchlistState(
@@ -33,9 +34,13 @@ class WatchlistState {
   final WatchlistDisplayMode displayMode;
   final WatchlistSort sort;
 
+  /// 最近已公布净值日涨跌幅%（按基金）
+  final Map<String, double> yesterdayChangePercents;
+
   FundValuation? valuationOf(String code) => valuations[code];
   bool isLoading(String code) => loadingCodes.contains(code);
   String? errorOf(String code) => errors[code];
+  double? yesterdayChangeOf(String code) => yesterdayChangePercents[code];
 
   WatchFund? fundOf(String code) {
     for (final f in funds) {
@@ -48,14 +53,14 @@ class WatchlistState {
         funds: funds,
         valuations: valuations,
         sort: sort,
+        yesterdayChangePercents: yesterdayChangePercents,
       );
 
-  /// 有持仓的合计估算盈亏
-  double? get totalEstimatedPnl {
+  double? get totalTodayRealtimePnl {
     double sum = 0;
     var any = false;
     for (final f in funds) {
-      final pnl = WatchlistUtil.estimatedPnl(
+      final pnl = WatchlistUtil.todayRealtimePnl(
         f.positionAmount,
         valuations[f.code]?.estimatedChangePercent,
       );
@@ -66,6 +71,36 @@ class WatchlistState {
     return any ? sum : null;
   }
 
+  double? get totalYesterdayPnl {
+    double sum = 0;
+    var any = false;
+    for (final f in funds) {
+      final pnl = WatchlistUtil.yesterdayPnl(
+        f.positionAmount,
+        yesterdayChangePercents[f.code],
+      );
+      if (pnl == null) continue;
+      sum += pnl;
+      any = true;
+    }
+    return any ? sum : null;
+  }
+
+  double? get totalPnlSum {
+    double sum = 0;
+    var any = false;
+    for (final f in funds) {
+      final pnl = WatchlistUtil.totalPnl(f.positionAmount, f.costAmount);
+      if (pnl == null) continue;
+      sum += pnl;
+      any = true;
+    }
+    return any ? sum : null;
+  }
+
+  /// 兼容旧调用
+  double? get totalEstimatedPnl => totalTodayRealtimePnl;
+
   WatchlistState copyWith({
     List<WatchFund>? funds,
     Map<String, FundValuation>? valuations,
@@ -75,6 +110,7 @@ class WatchlistState {
     bool? refreshing,
     WatchlistDisplayMode? displayMode,
     WatchlistSort? sort,
+    Map<String, double>? yesterdayChangePercents,
   }) {
     return WatchlistState(
       funds: funds ?? this.funds,
@@ -85,6 +121,8 @@ class WatchlistState {
       refreshing: refreshing ?? this.refreshing,
       displayMode: displayMode ?? this.displayMode,
       sort: sort ?? this.sort,
+      yesterdayChangePercents:
+          yesterdayChangePercents ?? this.yesterdayChangePercents,
     );
   }
 }

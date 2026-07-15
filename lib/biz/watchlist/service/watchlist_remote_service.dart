@@ -10,4 +10,8 @@ class WatchlistRemoteService {
   Future<FundValuation> fetchValuation(String code) {
     return _repo.fetchValuation(code);
   }
+
+  Future<double?> fetchYesterdayChangePercent(String code) {
+    return _repo.fetchLatestPublishedChangePercent(code);
+  }
 }

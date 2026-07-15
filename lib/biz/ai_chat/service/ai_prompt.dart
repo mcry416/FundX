@@ -54,18 +54,18 @@ class AiPrompt {
     for (final f in funds) {
       final v = valuations[f.code];
       if (v == null) continue;
-      final pnl = WatchlistUtil.estimatedPnl(
+      final today = WatchlistUtil.todayRealtimePnl(
         f.positionAmount,
         v.estimatedChangePercent,
       );
-      if (pnl == null || f.positionAmount == null) continue;
+      if (today == null || f.positionAmount == null) continue;
       rows.add(
         PortfolioItemSnapshot(
           code: f.code,
           name: f.name,
           positionAmount: f.positionAmount!,
           changePercent: v.estimatedChangePercent,
-          pnl: pnl,
+          pnl: today,
         ),
       );
     }
@@ -76,13 +76,21 @@ class AiPrompt {
     final worst = rows.last;
 
     final buf = StringBuffer();
-    buf.writeln('下面是我当前自选中的估算持仓表现，请做顾问式解读（不构成投资建议）：');
+    buf.writeln('下面是我当前自选中的持仓表现，请做顾问式解读（不构成投资建议）：');
     buf.writeln();
     for (final r in rows) {
+      final fund = funds.firstWhere((f) => f.code == r.code);
+      final total = WatchlistUtil.totalPnl(fund.positionAmount, fund.costAmount);
+      final costPart = fund.hasCost
+          ? '，成本 ${WatchlistUtil.formatAmount(fund.costAmount!)} 元'
+          : '';
+      final totalPart = total == null
+          ? ''
+          : '，总收益 ${WatchlistUtil.formatMoney(total)} 元';
       buf.writeln(
-        '- ${r.name}（${r.code}）：持仓 ${WatchlistUtil.formatAmount(r.positionAmount)} 元，'
-        '涨跌 ${WatchlistUtil.formatChangePercent(r.changePercent)}，'
-        '估算盈亏 ${WatchlistUtil.formatMoney(r.pnl)} 元',
+        '- ${r.name}（${r.code}）：持仓 ${WatchlistUtil.formatAmount(r.positionAmount)} 元$costPart，'
+        '估值涨跌 ${WatchlistUtil.formatChangePercent(r.changePercent)}，'
+        '当日实时收益 ${WatchlistUtil.formatMoney(r.pnl)} 元$totalPart',
       );
     }
     buf.writeln();

@@ -25,6 +25,7 @@ class WatchlistLocalService {
           'code': f.code,
           'name': f.name,
           'position_amount': f.positionAmount,
+          'cost_amount': f.costAmount,
           'sort_index': f.sortIndex != 0 ? f.sortIndex : i,
         });
       }
@@ -40,6 +41,7 @@ class WatchlistLocalService {
         'code': fund.code,
         'name': fund.name,
         'position_amount': fund.positionAmount,
+        'cost_amount': fund.costAmount,
         'sort_index': fund.sortIndex,
       },
       conflictAlgorithm: ConflictAlgorithm.replace,
@@ -101,6 +103,7 @@ class WatchlistLocalService {
       code: row['code']! as String,
       name: row['name']! as String,
       positionAmount: (row['position_amount'] as num?)?.toDouble(),
+      costAmount: (row['cost_amount'] as num?)?.toDouble(),
       sortIndex: (row['sort_index'] as int?) ?? 0,
     );
   }

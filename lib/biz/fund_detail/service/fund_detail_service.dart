@@ -57,6 +57,10 @@ class FundDetailService {
     );
   }
 
+  Future<double?> fetchYesterdayChangePercent(String code) {
+    return _repo.fetchLatestPublishedChangePercent(code);
+  }
+
   Future<
       ({
         FundValuation valuation,

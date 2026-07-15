@@ -114,29 +114,38 @@ class WatchFund {
     required this.code,
     required this.name,
     this.positionAmount,
+    this.costAmount,
     this.sortIndex = 0,
   });
 
   final String code;
   final String name;
 
-  /// 持仓金额（人民币），可选
+  /// 持仓金额 / 当前市值（人民币），可选
   final double? positionAmount;
+
+  /// 成本金额（投入本金），可选；用于总收益
+  final double? costAmount;
   final int sortIndex;
 
   bool get hasPosition => positionAmount != null && positionAmount! > 0;
+  bool get hasCost => costAmount != null && costAmount! > 0;
 
   WatchFund copyWith({
     String? code,
     String? name,
     double? positionAmount,
+    double? costAmount,
     int? sortIndex,
     bool clearPosition = false,
+    bool clearCost = false,
   }) {
     return WatchFund(
       code: code ?? this.code,
       name: name ?? this.name,
-      positionAmount: clearPosition ? null : (positionAmount ?? this.positionAmount),
+      positionAmount:
+          clearPosition ? null : (positionAmount ?? this.positionAmount),
+      costAmount: clearCost ? null : (costAmount ?? this.costAmount),
       sortIndex: sortIndex ?? this.sortIndex,
     );
   }

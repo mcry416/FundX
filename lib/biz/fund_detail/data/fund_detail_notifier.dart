@@ -39,13 +39,14 @@ class FundDetailNotifier extends Notifier<FundDetailState> {
         bottomTab: state.bottomTab,
         news: state.news,
         newsLoading: false,
+        yesterdayChangePercent: state.yesterdayChangePercent,
       );
       FundLog.i(
         'fundDetail load ok intraday=${data.intraday.length} '
         'holdings=${data.holdings.items.length} month1=${data.month1.length}',
       );
-      // 新闻异步加载，不阻塞主内容
       Future.microtask(loadNews);
+      Future.microtask(_loadYesterdayChange);
     } catch (e, st) {
       FundLog.e('fundDetail load failed', error: e, stack: st);
       state = FundDetailState(
@@ -53,6 +54,15 @@ class FundDetailNotifier extends Notifier<FundDetailState> {
         error: e is FundApiException ? e.message : e.toString(),
         bottomTab: state.bottomTab,
       );
+    }
+  }
+
+  Future<void> _loadYesterdayChange() async {
+    try {
+      final chg = await _service.fetchYesterdayChangePercent(code);
+      state = state.copyWith(yesterdayChangePercent: chg);
+    } catch (e, st) {
+      FundLog.e('fundDetail yesterday change failed', error: e, stack: st);
     }
   }
 

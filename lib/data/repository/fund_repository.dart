@@ -72,4 +72,11 @@ class FundRepository {
   Future<FundHoldingsSnapshot> fetchHoldings(String code) {
     return _eastmoney.fetchHoldings(code);
   }
+
+  /// 最近一个已公布净值日的日涨跌幅（用于昨日收益估算）
+  Future<double?> fetchLatestPublishedChangePercent(String code) async {
+    final points = await fetchNavByRange(code, 'y');
+    if (points.isEmpty) return null;
+    return points.last.changePercent;
+  }
 }

@@ -13,13 +13,14 @@ class WatchlistDatabase {
     final path = p.join(dir, 'fund_x.db');
     _db = await openDatabase(
       path,
-      version: 1,
+      version: 2,
       onCreate: (db, version) async {
         await db.execute('''
 CREATE TABLE watch_funds (
   code TEXT PRIMARY KEY NOT NULL,
   name TEXT NOT NULL,
   position_amount REAL,
+  cost_amount REAL,
   sort_index INTEGER NOT NULL DEFAULT 0
 )
 ''');
@@ -29,6 +30,13 @@ CREATE TABLE app_prefs (
   value TEXT NOT NULL
 )
 ''');
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute(
+            'ALTER TABLE watch_funds ADD COLUMN cost_amount REAL',
+          );
+        }
       },
     );
     return _db!;

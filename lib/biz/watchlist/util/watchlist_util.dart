@@ -34,12 +34,33 @@ class WatchlistUtil {
 
   static String formatAmount(double value) => value.toStringAsFixed(2);
 
-  /// 当日估算盈亏 ≈ 持仓金额 × 估算涨跌幅
+  /// 当日实时收益 ≈ 持仓金额 × 估算涨跌幅
+  static double? todayRealtimePnl(double? positionAmount, double? changePercent) {
+    return estimatedPnl(positionAmount, changePercent);
+  }
+
+  /// 兼容旧命名
   static double? estimatedPnl(double? positionAmount, double? changePercent) {
     if (positionAmount == null || positionAmount <= 0 || changePercent == null) {
       return null;
     }
     return positionAmount * changePercent / 100;
+  }
+
+  /// 昨日收益 ≈ 持仓金额 × 最近公布净值日涨跌幅
+  static double? yesterdayPnl(double? positionAmount, double? yesterdayChangePercent) {
+    return estimatedPnl(positionAmount, yesterdayChangePercent);
+  }
+
+  /// 总收益 = 持仓市值 − 成本；缺任一字段则无法计算
+  static double? totalPnl(double? positionAmount, double? costAmount) {
+    if (positionAmount == null ||
+        positionAmount <= 0 ||
+        costAmount == null ||
+        costAmount <= 0) {
+      return null;
+    }
+    return positionAmount - costAmount;
   }
 
   static String valuationSubtitle(FundValuation v) {
@@ -51,6 +72,7 @@ class WatchlistUtil {
     required List<WatchFund> funds,
     required Map<String, FundValuation> valuations,
     required WatchlistSort sort,
+    Map<String, double> yesterdayChangePercents = const {},
   }) {
     final list = [...funds];
     int cmpNullable(num? a, num? b) {

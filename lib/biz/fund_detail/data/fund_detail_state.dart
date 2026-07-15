@@ -17,6 +17,7 @@ class FundDetailState {
     this.news = const [],
     this.newsLoading = false,
     this.newsError,
+    this.yesterdayChangePercent,
   });
 
   factory FundDetailState.initial() => const FundDetailState(loading: true);
@@ -33,6 +34,7 @@ class FundDetailState {
   final List<NewsItem> news;
   final bool newsLoading;
   final String? newsError;
+  final double? yesterdayChangePercent;
 
   List<NavPoint> get activeNavPoints {
     if (period.isIntraday) return const [];
@@ -54,6 +56,7 @@ class FundDetailState {
     bool? newsLoading,
     String? newsError,
     bool clearNewsError = false,
+    double? yesterdayChangePercent,
   }) {
     return FundDetailState(
       loading: loading ?? this.loading,
@@ -68,6 +71,8 @@ class FundDetailState {
       news: news ?? this.news,
       newsLoading: newsLoading ?? this.newsLoading,
       newsError: clearNewsError ? null : (newsError ?? this.newsError),
+      yesterdayChangePercent:
+          yesterdayChangePercent ?? this.yesterdayChangePercent,
     );
   }
 }

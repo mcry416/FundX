@@ -87,24 +87,44 @@ class WatchlistNotifier extends Notifier<WatchlistState> {
     final funds = state.funds.where((f) => f.code != code).toList();
     final valuations = Map<String, FundValuation>.from(state.valuations)..remove(code);
     final errors = Map<String, String>.from(state.errors)..remove(code);
-    state = state.copyWith(funds: funds, valuations: valuations, errors: errors);
+    final yesterday = Map<String, double>.from(state.yesterdayChangePercents)
+      ..remove(code);
+    state = state.copyWith(
+      funds: funds,
+      valuations: valuations,
+      errors: errors,
+      yesterdayChangePercents: yesterday,
+    );
     await _local.deleteFund(code);
   }
 
-  Future<void> updatePosition(String code, double? amount) async {
+  Future<void> updatePosition(
+    String code, {
+    double? positionAmount,
+    double? costAmount,
+    bool clear = false,
+  }) async {
     final idx = state.funds.indexWhere((f) => f.code == code);
     if (idx < 0) return;
     final funds = [...state.funds];
-    final cleared = amount == null || amount <= 0;
-    funds[idx] = funds[idx].copyWith(
-      positionAmount: cleared ? null : amount,
-      clearPosition: cleared,
-    );
+    if (clear) {
+      funds[idx] = funds[idx].copyWith(clearPosition: true, clearCost: true);
+    } else {
+      funds[idx] = funds[idx].copyWith(
+        positionAmount: positionAmount,
+        costAmount: costAmount,
+        clearPosition: positionAmount == null || positionAmount <= 0,
+        clearCost: costAmount == null || costAmount <= 0,
+      );
+    }
     state = state.copyWith(funds: funds);
     await _local.saveFunds(funds);
     FundLog.i(
-      'updatePosition code=$code amount=${cleared ? null : amount}',
+      'updatePosition code=$code position=$positionAmount cost=$costAmount clear=$clear',
     );
+    if (!clear && funds[idx].hasPosition) {
+      Future.microtask(() => _refreshYesterdayChange(code));
+    }
   }
 
   Future<void> setDisplayMode(WatchlistDisplayMode mode) async {
@@ -149,11 +169,26 @@ class WatchlistNotifier extends Notifier<WatchlistState> {
         errors: errors,
         loadingCodes: {...state.loadingCodes}..remove(code),
       );
+      if (idx >= 0 && funds[idx].hasPosition) {
+        await _refreshYesterdayChange(code);
+      }
     } catch (e) {
       state = state.copyWith(
         errors: {...state.errors, code: e.toString()},
         loadingCodes: {...state.loadingCodes}..remove(code),
       );
+    }
+  }
+
+  Future<void> _refreshYesterdayChange(String code) async {
+    try {
+      final chg = await _remote.fetchYesterdayChangePercent(code);
+      if (chg == null) return;
+      final map = Map<String, double>.from(state.yesterdayChangePercents)
+        ..[code] = chg;
+      state = state.copyWith(yesterdayChangePercents: map);
+    } catch (e, st) {
+      FundLog.e('yesterday change failed code=$code', error: e, stack: st);
     }
   }
 }

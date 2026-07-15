@@ -25,12 +25,22 @@ class FundDetailPage extends ConsumerWidget {
     final result = await showPositionEditDialog(
       context: context,
       fundName: current.name,
-      initialAmount: current.positionAmount,
+      initialPositionAmount: current.positionAmount,
+      initialCostAmount: current.costAmount,
     );
     if (result == null) return;
-    final amount =
-        result.action == PositionEditAction.cleared ? null : result.amount;
-    await ref.read(watchlistProvider.notifier).updatePosition(current.code, amount);
+    if (result.action == PositionEditAction.cleared) {
+      await ref.read(watchlistProvider.notifier).updatePosition(
+            current.code,
+            clear: true,
+          );
+      return;
+    }
+    await ref.read(watchlistProvider.notifier).updatePosition(
+          current.code,
+          positionAmount: result.positionAmount,
+          costAmount: result.costAmount,
+        );
   }
 
   void _openAiChat(BuildContext context, WatchFund current, FundValuation? valuation) {
@@ -120,6 +130,9 @@ class FundDetailPage extends ConsumerWidget {
                           child: FundQuoteBoard(
                             valuation: state.valuation!,
                             positionAmount: watchFund.positionAmount,
+                            costAmount: watchFund.costAmount,
+                            yesterdayChangePercent: state.yesterdayChangePercent ??
+                                ref.watch(watchlistProvider).yesterdayChangeOf(watchFund.code),
                             onEditPosition: () => _editPosition(context, ref, watchFund),
                             onOpenAiChat: () =>
                                 _openAiChat(context, watchFund, state.valuation),

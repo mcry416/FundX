@@ -15,6 +15,7 @@ class FundCard extends StatelessWidget {
     required this.displayMode,
     required this.onOpen,
     required this.onDelete,
+    this.yesterdayChangePercent,
   });
 
   final WatchFund fund;
@@ -24,17 +25,23 @@ class FundCard extends StatelessWidget {
   final WatchlistDisplayMode displayMode;
   final VoidCallback onOpen;
   final Future<void> Function() onDelete;
+  final double? yesterdayChangePercent;
 
   @override
   Widget build(BuildContext context) {
     final v = valuation;
     final market = MarketColors.of(context);
-    final pnl = WatchlistUtil.estimatedPnl(
+    final today = WatchlistUtil.todayRealtimePnl(
       fund.positionAmount,
       v?.estimatedChangePercent,
     );
-    final isUp = displayMode == WatchlistDisplayMode.profit && pnl != null
-        ? pnl >= 0
+    final yesterday = WatchlistUtil.yesterdayPnl(
+      fund.positionAmount,
+      yesterdayChangePercent,
+    );
+    final total = WatchlistUtil.totalPnl(fund.positionAmount, fund.costAmount);
+    final isUp = displayMode == WatchlistDisplayMode.profit && today != null
+        ? today >= 0
         : (v?.isUp ?? true);
     final accent = market.trend(isUp);
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
@@ -105,7 +112,7 @@ class FundCard extends StatelessWidget {
                         ] else if (v != null) ...[
                           const SizedBox(height: 4),
                           Text(
-                            _subtitle(v),
+                            _subtitle(v, today, yesterday, total),
                             style: AppTextStyles.number(fontSize: 12, color: muted),
                           ),
                         ],
@@ -122,7 +129,9 @@ class FundCard extends StatelessWidget {
                     _TrailingMetrics(
                       displayMode: displayMode,
                       valuation: v,
-                      pnl: pnl,
+                      today: today,
+                      yesterday: yesterday,
+                      total: total,
                       hasPosition: fund.hasPosition,
                       accent: accent,
                     )
@@ -137,10 +146,16 @@ class FundCard extends StatelessWidget {
     );
   }
 
-  String _subtitle(FundValuation v) {
+  String _subtitle(
+    FundValuation v,
+    double? today,
+    double? yesterday,
+    double? total,
+  ) {
     if (displayMode == WatchlistDisplayMode.profit && fund.hasPosition) {
-      return '持仓 ${WatchlistUtil.formatAmount(fund.positionAmount!)} · '
-          '${WatchlistUtil.formatChangePercent(v.estimatedChangePercent)}';
+      final y = yesterday == null ? '昨--' : '昨${WatchlistUtil.formatMoney(yesterday)}';
+      final t = total == null ? '总--' : '总${WatchlistUtil.formatMoney(total)}';
+      return '持仓 ${WatchlistUtil.formatAmount(fund.positionAmount!)} · $y · $t';
     }
     return WatchlistUtil.valuationSubtitle(v);
   }
@@ -150,39 +165,38 @@ class _TrailingMetrics extends StatelessWidget {
   const _TrailingMetrics({
     required this.displayMode,
     required this.valuation,
-    required this.pnl,
+    required this.today,
+    required this.yesterday,
+    required this.total,
     required this.hasPosition,
     required this.accent,
   });
 
   final WatchlistDisplayMode displayMode;
   final FundValuation valuation;
-  final double? pnl;
+  final double? today;
+  final double? yesterday;
+  final double? total;
   final bool hasPosition;
   final Color accent;
 
   @override
   Widget build(BuildContext context) {
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     if (displayMode == WatchlistDisplayMode.profit) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Text(
-            hasPosition && pnl != null
-                ? WatchlistUtil.formatMoney(pnl!)
-                : '--',
+            hasPosition && today != null ? WatchlistUtil.formatMoney(today!) : '--',
             style: AppTextStyles.metric(
-              color: hasPosition && pnl != null ? accent : null,
+              color: hasPosition && today != null ? accent : null,
             ),
           ),
           const SizedBox(height: 2),
           Text(
-            hasPosition
-                ? WatchlistUtil.formatChangePercent(valuation.estimatedChangePercent)
-                : '未设持仓',
-            style: AppTextStyles.metricSecondary(
-              color: hasPosition ? accent : Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+            hasPosition ? '当日实时' : '未设持仓',
+            style: AppTextStyles.caption(color: muted),
           ),
         ],
       );

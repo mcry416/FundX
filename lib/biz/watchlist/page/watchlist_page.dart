@@ -112,8 +112,12 @@ class _WatchlistPageState extends ConsumerState<WatchlistPage> {
     final state = ref.watch(watchlistProvider);
     final notifier = ref.read(watchlistProvider.notifier);
     final visible = state.visibleFunds;
-    final totalPnl = state.totalEstimatedPnl;
+    final todaySum = state.totalTodayRealtimePnl;
+    final yesterdaySum = state.totalYesterdayPnl;
+    final totalSum = state.totalPnlSum;
     final market = MarketColors.of(context);
+    final showProfitHeader = state.displayMode == WatchlistDisplayMode.profit &&
+        (todaySum != null || yesterdaySum != null || totalSum != null);
 
     return Scaffold(
       appBar: AppBar(
@@ -204,13 +208,10 @@ class _WatchlistPageState extends ConsumerState<WatchlistPage> {
                   onRefresh: notifier.refreshAll,
                   child: ListView.separated(
                     padding: const EdgeInsets.fromLTRB(12, 8, 12, 88),
-                    itemCount: visible.length + (totalPnl != null && state.displayMode == WatchlistDisplayMode.profit ? 1 : 0),
+                    itemCount: visible.length + (showProfitHeader ? 1 : 0),
                     separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (context, index) {
-                      if (state.displayMode == WatchlistDisplayMode.profit &&
-                          totalPnl != null &&
-                          index == 0) {
-                        final accent = market.trend(totalPnl >= 0);
+                      if (showProfitHeader && index == 0) {
                         return Container(
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                           decoration: BoxDecoration(
@@ -222,20 +223,20 @@ class _WatchlistPageState extends ConsumerState<WatchlistPage> {
                           ),
                           child: Row(
                             children: [
-                              Text('今日估算盈亏', style: AppTextStyles.title()),
-                              const Spacer(),
-                              Text(
-                                WatchlistUtil.formatMoney(totalPnl),
-                                style: AppTextStyles.metric(color: accent),
+                              Expanded(
+                                child: _SumCell(label: '当日实时', value: todaySum, market: market),
+                              ),
+                              Expanded(
+                                child: _SumCell(label: '昨日收益', value: yesterdaySum, market: market),
+                              ),
+                              Expanded(
+                                child: _SumCell(label: '总收益', value: totalSum, market: market),
                               ),
                             ],
                           ),
                         );
                       }
-                      final fundIndex = state.displayMode == WatchlistDisplayMode.profit &&
-                              totalPnl != null
-                          ? index - 1
-                          : index;
+                      final fundIndex = showProfitHeader ? index - 1 : index;
                       final fund = visible[fundIndex];
                       return FundCard(
                         fund: fund,
@@ -243,6 +244,7 @@ class _WatchlistPageState extends ConsumerState<WatchlistPage> {
                         loading: state.isLoading(fund.code),
                         error: state.errorOf(fund.code),
                         displayMode: state.displayMode,
+                        yesterdayChangePercent: state.yesterdayChangeOf(fund.code),
                         onOpen: () {
                           Navigator.of(context).push(
                             MaterialPageRoute(
@@ -255,6 +257,35 @@ class _WatchlistPageState extends ConsumerState<WatchlistPage> {
                     },
                   ),
                 ),
+    );
+  }
+}
+
+class _SumCell extends StatelessWidget {
+  const _SumCell({
+    required this.label,
+    required this.value,
+    required this.market,
+  });
+
+  final String label;
+  final double? value;
+  final MarketColors market;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    final accent = value == null ? muted : market.trend(value! >= 0);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: AppTextStyles.caption()),
+        const SizedBox(height: 4),
+        Text(
+          value == null ? '—' : WatchlistUtil.formatMoney(value!),
+          style: AppTextStyles.metric(color: accent, fontSize: 15),
+        ),
+      ],
     );
   }
 }
