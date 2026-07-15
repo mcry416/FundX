@@ -7,10 +7,12 @@ class MainDrawer extends StatelessWidget {
     super.key,
     required this.onSettings,
     required this.onAbout,
+    required this.onDebugLog,
   });
 
   final VoidCallback onSettings;
   final VoidCallback onAbout;
+  final VoidCallback onDebugLog;
 
   @override
   Widget build(BuildContext context) {
@@ -46,6 +48,11 @@ class MainDrawer extends StatelessWidget {
               leading: const Icon(Icons.settings_outlined),
               title: Text('设置', style: AppTextStyles.title()),
               onTap: onSettings,
+            ),
+            ListTile(
+              leading: const Icon(Icons.bug_report_outlined),
+              title: Text('调试日志', style: AppTextStyles.title()),
+              onTap: onDebugLog,
             ),
             ListTile(
               leading: const Icon(Icons.info_outline),
