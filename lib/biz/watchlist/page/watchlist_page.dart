@@ -16,7 +16,9 @@ import '../widget/fund_card.dart';
 import '../widget/watchlist_empty.dart';
 
 class WatchlistPage extends ConsumerStatefulWidget {
-  const WatchlistPage({super.key});
+  const WatchlistPage({super.key, this.onOpenDrawer});
+
+  final VoidCallback? onOpenDrawer;
 
   @override
   ConsumerState<WatchlistPage> createState() => _WatchlistPageState();
@@ -115,6 +117,13 @@ class _WatchlistPageState extends ConsumerState<WatchlistPage> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: widget.onOpenDrawer == null
+            ? null
+            : IconButton(
+                tooltip: '菜单',
+                icon: const Icon(Icons.menu),
+                onPressed: widget.onOpenDrawer,
+              ),
         title: Text(
           'Fund X',
           style: AppTextStyles.number(fontSize: 18, fontWeight: FontWeight.w600),

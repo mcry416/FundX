@@ -1,0 +1,69 @@
+import 'package:flutter/material.dart';
+
+import '../../../app/theme/app_text_styles.dart';
+
+class MainDrawer extends StatelessWidget {
+  const MainDrawer({
+    super.key,
+    required this.onSettings,
+    required this.onAbout,
+  });
+
+  final VoidCallback onSettings;
+  final VoidCallback onAbout;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Drawer(
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Fund X',
+                    style: AppTextStyles.number(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '基金估值与自选',
+                    style: AppTextStyles.caption(color: scheme.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.settings_outlined),
+              title: Text('设置', style: AppTextStyles.title()),
+              onTap: onSettings,
+            ),
+            ListTile(
+              leading: const Icon(Icons.info_outline),
+              title: Text('关于', style: AppTextStyles.title()),
+              onTap: onAbout,
+            ),
+            const Spacer(),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                'v1.0.0',
+                style: AppTextStyles.caption(color: scheme.onSurfaceVariant),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
