@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:fund_x/common/generated/assets.dart';
+import 'package:fund_x/common/widget/common_image.dart';
 
 import '../../../app/theme/app_text_styles.dart';
 import '../../../common/widget/status_illustration.dart';
@@ -30,9 +32,11 @@ class MainDrawer extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
               child: Row(
                 children: [
-                  const StatusIllustration(
-                    kind: StatusIllustrationKind.done,
-                    width: 56,
+                  CommonImage(
+                    Assets.images.fundxIcon128,
+                    width: 64,
+                    fit: BoxFit.fitHeight,
+                    borderRadius: BorderRadius.circular(32),
                   ),
                   const SizedBox(width: 12),
                   Expanded(

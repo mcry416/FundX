@@ -35,7 +35,7 @@ class AboutPage extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           Text(
-            '基金实时估值与自选管理。数据来自公开行情源，仅供参考，不构成投资建议。',
+            '基金实时估值与自选管理。数据来自公开行情源，仅供参考，不构成投资建议。\n作者：mcry416@outlook.com',
             textAlign: TextAlign.center,
             style: AppTextStyles.body(color: muted),
           ),
