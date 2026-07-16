@@ -8,6 +8,7 @@ import '../../../common/models/market_index.dart';
 import '../../../common/theme/market_colors.dart';
 import '../data/market_index_notifier.dart';
 import '../util/watchlist_util.dart';
+import 'market_index_detail_sheet.dart';
 
 /// AppBar 下方跑马灯：横向无缝滚动展示大盘指数
 class MarketIndexMarqueeBar extends ConsumerWidget
@@ -39,7 +40,11 @@ class MarketIndexMarqueeBar extends ConsumerWidget
             if (list.isEmpty) {
               return const _BarHint(text: '暂无大盘数据');
             }
-            return _MarqueeStrip(items: list);
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => showMarketIndexDetailSheet(context, indices: list),
+              child: _MarqueeStrip(items: list),
+            );
           },
         ),
       ),
