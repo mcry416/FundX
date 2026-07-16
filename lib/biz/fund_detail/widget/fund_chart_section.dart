@@ -95,11 +95,11 @@ class FundChartSection extends StatelessWidget {
             ),
           ),
           SizedBox(
-            height: 220,
+            height: 290,
             child: chartLoading
                 ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
                 : Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 0, 16, 8),
+                    padding: const EdgeInsets.fromLTRB(8, 0, 16, 4),
                     child: period.isIntraday
                         ? IntradayLineChart(points: intraday, onScrub: onScrub)
                         : NavLineChart(points: navPoints, onScrub: onScrub),

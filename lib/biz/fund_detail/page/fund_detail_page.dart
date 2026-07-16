@@ -358,7 +358,7 @@ class _FundDetailPaneState extends ConsumerState<_FundDetailPane> {
                       ] else
                         const SliverToBoxAdapter(
                           child: SizedBox(
-                            height: 220,
+                            height: 290,
                             child: Center(
                               child: CircularProgressIndicator(strokeWidth: 2),
                             ),

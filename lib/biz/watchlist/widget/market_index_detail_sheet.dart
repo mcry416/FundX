@@ -403,7 +403,7 @@ class _ChartBlock extends StatelessWidget {
         ],
         const SizedBox(height: 8),
         SizedBox(
-          height: 220,
+          height: 280,
           child: _buildChart(context),
         ),
       ],
