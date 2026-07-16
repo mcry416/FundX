@@ -96,24 +96,31 @@ class FundCard extends StatelessWidget {
                           fund.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.title(),
+                          style: AppTextStyles.title(fontSize: 17),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           fund.code,
-                          style: AppTextStyles.code(color: muted),
+                          style: AppTextStyles.code(fontSize: 14, color: muted),
                         ),
                         if (error != null) ...[
                           const SizedBox(height: 4),
                           Text(
                             error!,
-                            style: AppTextStyles.caption(color: Colors.orange.shade800),
+                            style: AppTextStyles.caption(
+                              fontSize: 13,
+                              color: Colors.orange.shade800,
+                            ),
                           ),
                         ] else if (v != null) ...[
                           const SizedBox(height: 4),
                           Text(
                             _subtitle(v, today, yesterday, total),
-                            style: AppTextStyles.number(fontSize: 12, color: muted),
+                            style: AppTextStyles.number(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              color: muted,
+                            ),
                           ),
                         ],
                       ],
@@ -190,13 +197,14 @@ class _TrailingMetrics extends StatelessWidget {
           Text(
             hasPosition && today != null ? WatchlistUtil.formatMoney(today!) : '--',
             style: AppTextStyles.metric(
+              fontSize: 22,
               color: hasPosition && today != null ? accent : null,
             ),
           ),
           const SizedBox(height: 2),
           Text(
             hasPosition ? '当日实时' : '未设持仓',
-            style: AppTextStyles.caption(color: muted),
+            style: AppTextStyles.caption(fontSize: 13, color: muted),
           ),
         ],
       );
@@ -207,12 +215,12 @@ class _TrailingMetrics extends StatelessWidget {
       children: [
         Text(
           WatchlistUtil.formatNav(valuation.estimatedNav),
-          style: AppTextStyles.metric(color: accent),
+          style: AppTextStyles.metric(fontSize: 22, color: accent),
         ),
         const SizedBox(height: 2),
         Text(
           WatchlistUtil.formatChangePercent(valuation.estimatedChangePercent),
-          style: AppTextStyles.metricSecondary(color: accent),
+          style: AppTextStyles.metricSecondary(fontSize: 15, color: accent),
         ),
       ],
     );

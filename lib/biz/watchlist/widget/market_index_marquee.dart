@@ -164,18 +164,18 @@ class _MarqueeStripState extends State<_MarqueeStrip> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(item.name, style: AppTextStyles.caption()),
+              Text(item.name, style: AppTextStyles.caption(fontSize: 13)),
               const SizedBox(width: 6),
               Text(
                 item.price.toStringAsFixed(2),
-                style: AppTextStyles.number(fontSize: 12, fontWeight: FontWeight.w600),
+                style: AppTextStyles.number(fontSize: 13, fontWeight: FontWeight.w700),
               ),
               const SizedBox(width: 6),
               Text(
                 WatchlistUtil.formatChangePercent(item.changePercent),
                 style: AppTextStyles.number(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
                   color: accent,
                 ),
               ),

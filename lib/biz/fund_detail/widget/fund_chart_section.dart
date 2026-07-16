@@ -57,7 +57,8 @@ class FundChartSection extends StatelessWidget {
                   selected: selected,
                   onSelected: (_) => onSelectPeriod(p),
                   labelStyle: AppTextStyles.caption(
-                    fontSize: 12,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
                     color: selected
                         ? Theme.of(context).colorScheme.onPrimary
                         : Theme.of(context).colorScheme.onSurface,
@@ -76,7 +77,11 @@ class FundChartSection extends StatelessWidget {
                 if (rangeChg != null)
                   Text(
                     '区间 ${FundDetailUtil.formatChangePercent(rangeChg)}',
-                    style: AppTextStyles.number(fontSize: 13, color: accent),
+                    style: AppTextStyles.number(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: accent,
+                    ),
                   )
                 else
                   const SizedBox.shrink(),

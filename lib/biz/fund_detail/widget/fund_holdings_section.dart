@@ -36,13 +36,14 @@ class FundHoldingsHeaderDelegate extends SliverPersistentHeaderDelegate {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(
           children: [
-            Text('持仓明细', style: AppTextStyles.title(fontSize: 15)),
+            Text('持仓明细', style: AppTextStyles.title(fontSize: 16)),
             const SizedBox(width: 8),
             Text(
               reportDate == null || reportDate!.isEmpty
                   ? '共 $count 只'
                   : '截至 $reportDate · $count 只',
               style: AppTextStyles.caption(
+                fontSize: 13,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
@@ -70,12 +71,12 @@ class FundHoldingTile extends StatelessWidget {
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
 
     return ListTile(
-      dense: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-      title: Text(holding.name, style: AppTextStyles.title(fontSize: 14)),
+      dense: false,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      title: Text(holding.name, style: AppTextStyles.title(fontSize: 16)),
       subtitle: Text(
         holding.code,
-        style: AppTextStyles.code(fontSize: 12, color: muted),
+        style: AppTextStyles.code(fontSize: 13, color: muted),
       ),
       trailing: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -83,12 +84,16 @@ class FundHoldingTile extends StatelessWidget {
         children: [
           Text(
             FundDetailUtil.formatWeight(holding.weight),
-            style: AppTextStyles.number(fontSize: 14, fontWeight: FontWeight.w600),
+            style: AppTextStyles.number(fontSize: 16, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 2),
           Text(
             chg == null ? (holding.changeType ?? '--') : FundDetailUtil.formatChangePercent(chg),
-            style: AppTextStyles.number(fontSize: 12, color: accent ?? muted),
+            style: AppTextStyles.number(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: accent ?? muted,
+            ),
           ),
         ],
       ),

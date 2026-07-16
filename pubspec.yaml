@@ -84,6 +84,25 @@ flutter:
     - family: AlibabaSans
       fonts:
         - asset: assets/fonts/AlibabaSans-Regular.otf
+          weight: 400
+        - asset: assets/fonts/AlibabaSans-Medium.otf
+          weight: 500
+        # Heavy 覆盖 w700–w900，标题/强调走真字重
+        - asset: assets/fonts/AlibabaSans-Heavy.otf
+          weight: 700
+        - asset: assets/fonts/AlibabaSans-Heavy.otf
+          weight: 800
+        - asset: assets/fonts/AlibabaSans-Heavy.otf
+          weight: 900
     - family: DIN
       fonts:
         - asset: assets/fonts/DIN-Regular.otf
+          weight: 400
+        - asset: assets/fonts/DINPro-Medium.otf
+          weight: 500
+        - asset: assets/fonts/DIN-Bold.otf
+          weight: 700
+        - asset: assets/fonts/DIN-Bold.otf
+          weight: 800
+        - asset: assets/fonts/DIN-Bold.otf
+          weight: 900

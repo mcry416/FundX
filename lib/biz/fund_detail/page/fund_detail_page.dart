@@ -124,12 +124,12 @@ class _FundDetailPageState extends ConsumerState<FundDetailPage> {
           children: [
             Text(
               watchFund.name,
-              style: AppTextStyles.title(color: onBar),
+              style: AppTextStyles.title(fontSize: 17, color: onBar),
             ),
             Text(
               watchFund.code,
               style: AppTextStyles.code(
-                fontSize: 12,
+                fontSize: 13,
                 color: onBar?.withValues(alpha: 0.85) ??
                     Theme.of(context).colorScheme.onSurfaceVariant,
               ),

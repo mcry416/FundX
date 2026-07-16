@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 
 /// 与 pubspec.yaml fonts.family 保持一致
+///
+/// 字重映射：
+/// - AlibabaSans：Regular 400 / Medium 500 / Heavy 700–900
+/// - DIN：Regular 400 / DINPro-Medium 500 / Bold 700–900
 abstract final class AppFonts {
   static const alibabaSans = 'AlibabaSans';
   static const din = 'DIN';
@@ -15,8 +19,8 @@ abstract final class AppTextStyles {
 
   /// 正文（中文优先）
   static TextStyle body({
-    double fontSize = 14,
-    FontWeight fontWeight = FontWeight.w400,
+    double fontSize = 15,
+    FontWeight fontWeight = FontWeight.w500,
     Color? color,
     double? height,
   }) {
@@ -32,8 +36,8 @@ abstract final class AppTextStyles {
 
   /// 标题（中文优先）
   static TextStyle title({
-    double fontSize = 16,
-    FontWeight fontWeight = FontWeight.w600,
+    double fontSize = 17,
+    FontWeight fontWeight = FontWeight.w700,
     Color? color,
   }) {
     return body(fontSize: fontSize, fontWeight: fontWeight, color: color);
@@ -41,8 +45,8 @@ abstract final class AppTextStyles {
 
   /// 辅助说明（中文优先）
   static TextStyle caption({
-    double fontSize = 12,
-    FontWeight fontWeight = FontWeight.w400,
+    double fontSize = 13,
+    FontWeight fontWeight = FontWeight.w500,
     Color? color,
   }) {
     return body(fontSize: fontSize, fontWeight: fontWeight, color: color);
@@ -50,8 +54,8 @@ abstract final class AppTextStyles {
 
   /// 数字 / 字母（DIN）；含少量中文时自动回退 AlibabaSans
   static TextStyle number({
-    double fontSize = 14,
-    FontWeight fontWeight = FontWeight.w400,
+    double fontSize = 15,
+    FontWeight fontWeight = FontWeight.w500,
     Color? color,
     double? height,
     double? letterSpacing,
@@ -69,15 +73,16 @@ abstract final class AppTextStyles {
 
   /// 基金代码
   static TextStyle code({
-    double fontSize = 13,
+    double fontSize = 14,
+    FontWeight fontWeight = FontWeight.w500,
     Color? color,
   }) {
-    return number(fontSize: fontSize, color: color);
+    return number(fontSize: fontSize, fontWeight: fontWeight, color: color);
   }
 
   /// 列表/详情里的估值大数字
   static TextStyle metric({
-    double fontSize = 18,
+    double fontSize = 20,
     FontWeight fontWeight = FontWeight.w700,
     Color? color,
   }) {
@@ -86,8 +91,8 @@ abstract final class AppTextStyles {
 
   /// 涨跌幅等次级数字
   static TextStyle metricSecondary({
-    double fontSize = 13,
-    FontWeight fontWeight = FontWeight.w600,
+    double fontSize = 15,
+    FontWeight fontWeight = FontWeight.w700,
     Color? color,
   }) {
     return number(fontSize: fontSize, fontWeight: fontWeight, color: color);
@@ -95,9 +100,13 @@ abstract final class AppTextStyles {
 
   /// 图表轴 / tooltip
   static TextStyle chart({
-    double fontSize = 10,
+    double fontSize = 11,
     Color? color,
   }) {
-    return number(fontSize: fontSize, color: color ?? Colors.grey);
+    return number(
+      fontSize: fontSize,
+      fontWeight: FontWeight.w500,
+      color: color ?? Colors.grey,
+    );
   }
 }

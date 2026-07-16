@@ -293,11 +293,11 @@ class _SumCell extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: AppTextStyles.caption()),
+        Text(label, style: AppTextStyles.caption(fontSize: 13)),
         const SizedBox(height: 4),
         Text(
           value == null ? '—' : WatchlistUtil.formatMoney(value!),
-          style: AppTextStyles.metric(color: accent, fontSize: 15),
+          style: AppTextStyles.metric(color: accent, fontSize: 17),
         ),
       ],
     );

@@ -63,14 +63,14 @@ class FundQuoteBoard extends StatelessWidget {
             children: [
               Text(
                 FundDetailUtil.formatNav(displayNav),
-                style: AppTextStyles.metric(fontSize: 32, color: accent),
+                style: AppTextStyles.metric(fontSize: 36, color: accent),
               ),
               const SizedBox(width: 12),
               Padding(
-                padding: const EdgeInsets.only(bottom: 4),
+                padding: const EdgeInsets.only(bottom: 6),
                 child: Text(
                   FundDetailUtil.formatChangePercent(displayChange),
-                  style: AppTextStyles.metricSecondary(fontSize: 16, color: accent),
+                  style: AppTextStyles.metricSecondary(fontSize: 18, color: accent),
                 ),
               ),
             ],
@@ -114,7 +114,10 @@ class FundQuoteBoard extends StatelessWidget {
                             children: [
                               Text(
                                 '持仓金额',
-                                style: AppTextStyles.caption(color: muted),
+                                style: AppTextStyles.caption(
+                                  fontSize: 13,
+                                  color: muted,
+                                ),
                               ),
                               const SizedBox(height: 4),
                               Text(
@@ -122,21 +125,24 @@ class FundQuoteBoard extends StatelessWidget {
                                     ? '¥ ${WatchlistUtil.formatAmount(positionAmount!)}'
                                     : '未设置 · 点此填写',
                                 style: AppTextStyles.number(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                               if (hasPosition && costAmount != null && costAmount! > 0) ...[
                                 const SizedBox(height: 2),
                                 Text(
                                   '成本 ¥ ${WatchlistUtil.formatAmount(costAmount!)}',
-                                  style: AppTextStyles.caption(color: muted),
+                                  style: AppTextStyles.caption(
+                                    fontSize: 13,
+                                    color: muted,
+                                  ),
                                 ),
                               ],
                             ],
                           ),
                         ),
-                        Icon(Icons.edit_outlined, size: 18, color: muted),
+                        Icon(Icons.edit_outlined, size: 20, color: muted),
                       ],
                     ),
                     if (hasPosition) ...[
@@ -175,13 +181,17 @@ class FundQuoteBoard extends StatelessWidget {
             child: FilledButton.tonalIcon(
               onPressed: onOpenAiChat,
               icon: const Icon(Icons.auto_awesome, size: 18),
-              label: Text('AI · 智者咨金', style: AppTextStyles.title(fontSize: 14)),
+              label: Text('AI · 智者咨金', style: AppTextStyles.title(fontSize: 15)),
             ),
           ),
           const SizedBox(height: 8),
           Text(
             FundDetailUtil.metaLine(valuation),
-            style: AppTextStyles.number(fontSize: 12, color: muted),
+            style: AppTextStyles.number(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: muted,
+            ),
           ),
         ],
       ),
@@ -203,11 +213,11 @@ class _PnlCell extends StatelessWidget {
         : MarketColors.of(context).trend(value! >= 0);
     return Column(
       children: [
-        Text(label, style: AppTextStyles.caption(color: muted)),
+        Text(label, style: AppTextStyles.caption(fontSize: 13, color: muted)),
         const SizedBox(height: 4),
         Text(
           value == null ? '--' : WatchlistUtil.formatMoney(value!),
-          style: AppTextStyles.metricSecondary(color: color),
+          style: AppTextStyles.metricSecondary(fontSize: 16, color: color),
         ),
       ],
     );
@@ -225,9 +235,15 @@ class _Cell extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: AppTextStyles.caption(color: Colors.grey)),
+        Text(
+          label,
+          style: AppTextStyles.caption(fontSize: 13, color: Colors.grey),
+        ),
         const SizedBox(height: 2),
-        Text(value, style: AppTextStyles.number(fontSize: 14, fontWeight: FontWeight.w600)),
+        Text(
+          value,
+          style: AppTextStyles.number(fontSize: 16, fontWeight: FontWeight.w700),
+        ),
       ],
     );
   }

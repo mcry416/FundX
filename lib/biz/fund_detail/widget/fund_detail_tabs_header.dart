@@ -97,7 +97,7 @@ class _Tab extends StatelessWidget {
               child: Text(
                 label,
                 style: AppTextStyles.title(
-                  fontSize: 15,
+                  fontSize: 16,
                   color: selected ? selectedColor : muted,
                 ),
               ),
