@@ -32,16 +32,25 @@ class WatchlistNotifier extends Notifier<WatchlistState> {
 
   Future<void> load() async {
     FundLog.i('watchlist load start');
+    await _local.ensureDefaultGroup();
     final funds = await _local.loadFunds();
+    final groups = await _local.loadGroups();
     final displayMode = await _local.loadDisplayMode();
     final sort = await _local.loadSort();
+    var selectedGroupId = await _local.loadSelectedGroupId();
+    if (selectedGroupId != WatchGroup.allId &&
+        !groups.any((g) => g.id == selectedGroupId)) {
+      selectedGroupId = WatchGroup.allId;
+    }
     state = state.copyWith(
       funds: funds,
+      groups: groups,
+      selectedGroupId: selectedGroupId,
       displayMode: displayMode,
       sort: sort,
       ready: true,
     );
-    FundLog.i('watchlist load done count=${funds.length}');
+    FundLog.i('watchlist load done funds=${funds.length} groups=${groups.length}');
     if (funds.isNotEmpty) {
       await refreshAll();
     }
@@ -68,6 +77,7 @@ class WatchlistNotifier extends Notifier<WatchlistState> {
         code: valuation.code,
         name: valuation.name,
         sortIndex: nextIndex,
+        groupId: state.targetGroupIdForAdd,
       );
       final funds = [...state.funds, fund];
       final valuations = Map<String, FundValuation>.from(state.valuations)
@@ -137,6 +147,109 @@ class WatchlistNotifier extends Notifier<WatchlistState> {
     if (state.sort == sort) return;
     state = state.copyWith(sort: sort);
     await _local.saveSort(sort);
+  }
+
+  Future<void> selectGroup(String groupId) async {
+    if (state.selectedGroupId == groupId) return;
+    state = state.copyWith(selectedGroupId: groupId);
+    await _local.saveSelectedGroupId(groupId);
+  }
+
+  Future<void> createGroup(String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) throw FundApiException('分组名称不能为空');
+    if (state.groups.any((g) => g.name == trimmed)) {
+      throw FundApiException('分组「$trimmed」已存在');
+    }
+    final nextIndex = state.groups.isEmpty
+        ? 0
+        : state.groups.map((e) => e.sortIndex).reduce((a, b) => a > b ? a : b) + 1;
+    final group = WatchGroup(
+      id: 'g_${DateTime.now().microsecondsSinceEpoch}',
+      name: trimmed,
+      sortIndex: nextIndex,
+    );
+    final groups = [...state.groups, group];
+    state = state.copyWith(groups: groups, selectedGroupId: group.id);
+    await _local.upsertGroup(group);
+    await _local.saveSelectedGroupId(group.id);
+  }
+
+  Future<void> renameGroup(String id, String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) throw FundApiException('分组名称不能为空');
+    final idx = state.groups.indexWhere((g) => g.id == id);
+    if (idx < 0) return;
+    if (state.groups.any((g) => g.id != id && g.name == trimmed)) {
+      throw FundApiException('分组「$trimmed」已存在');
+    }
+    final groups = [...state.groups];
+    groups[idx] = groups[idx].copyWith(name: trimmed);
+    state = state.copyWith(groups: groups);
+    await _local.upsertGroup(groups[idx]);
+  }
+
+  Future<void> deleteGroup(String id) async {
+    if (id == WatchGroup.defaultId) {
+      throw FundApiException('默认分组不可删除');
+    }
+    final groups = state.groups.where((g) => g.id != id).toList();
+    final funds = [
+      for (final f in state.funds)
+        f.groupId == id ? f.copyWith(groupId: WatchGroup.defaultId) : f,
+    ];
+    final selected = state.selectedGroupId == id
+        ? WatchGroup.allId
+        : state.selectedGroupId;
+    state = state.copyWith(
+      groups: groups,
+      funds: funds,
+      selectedGroupId: selected,
+    );
+    await _local.deleteGroup(id);
+    await _local.saveFunds(funds);
+    await _local.saveSelectedGroupId(selected);
+  }
+
+  Future<void> moveFundToGroup(String code, String groupId) async {
+    final idx = state.funds.indexWhere((f) => f.code == code);
+    if (idx < 0) return;
+    if (!state.groups.any((g) => g.id == groupId)) return;
+    if (state.funds[idx].groupId == groupId) return;
+    final funds = [...state.funds];
+    funds[idx] = funds[idx].copyWith(groupId: groupId);
+    state = state.copyWith(funds: funds);
+    await _local.saveFunds(funds);
+  }
+
+  /// 手动排序下拖拽：按当前可见列表重写 sortIndex
+  Future<void> reorderVisible(int oldIndex, int newIndex) async {
+    if (state.sort != WatchlistSort.manual) return;
+    final visible = [...state.visibleFunds];
+    if (oldIndex < 0 || oldIndex >= visible.length) return;
+    if (newIndex < 0) return;
+    var target = newIndex;
+    if (target > oldIndex) target -= 1;
+    if (target >= visible.length) target = visible.length - 1;
+    final item = visible.removeAt(oldIndex);
+    visible.insert(target, item);
+
+    final order = <String, int>{
+      for (var i = 0; i < visible.length; i++) visible[i].code: i,
+    };
+    // 当前 Tab 外的基金排在后面，保持相对顺序
+    final others = state.funds.where((f) => !order.containsKey(f.code)).toList()
+      ..sort((a, b) => a.sortIndex.compareTo(b.sortIndex));
+    var next = visible.length;
+    for (final f in others) {
+      order[f.code] = next++;
+    }
+
+    final funds = [
+      for (final f in state.funds) f.copyWith(sortIndex: order[f.code] ?? f.sortIndex),
+    ];
+    state = state.copyWith(funds: funds);
+    await _local.saveFunds(funds);
   }
 
   Future<void> refreshAll() async {

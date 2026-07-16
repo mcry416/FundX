@@ -6,6 +6,7 @@ import '../../biz/watchlist/db/watchlist_database.dart';
 class AppPrefsService {
   static const deepseekApiKey = 'deepseek_api_key';
   static const appSkin = 'app_skin';
+  static const marketRegion = 'market_region';
 
   Future<String?> getString(String key) async {
     final db = await WatchlistDatabase.instance();
@@ -49,4 +50,8 @@ class AppPrefsService {
   Future<String?> loadAppSkin() => getString(appSkin);
 
   Future<void> saveAppSkin(String id) => setString(appSkin, id);
+
+  Future<String?> loadMarketRegion() => getString(marketRegion);
+
+  Future<void> saveMarketRegion(String id) => setString(marketRegion, id);
 }

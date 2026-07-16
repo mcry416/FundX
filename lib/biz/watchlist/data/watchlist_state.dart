@@ -4,6 +4,8 @@ import '../util/watchlist_util.dart';
 class WatchlistState {
   const WatchlistState({
     required this.funds,
+    required this.groups,
+    required this.selectedGroupId,
     required this.valuations,
     required this.loadingCodes,
     required this.errors,
@@ -16,6 +18,8 @@ class WatchlistState {
 
   factory WatchlistState.initial() => const WatchlistState(
         funds: [],
+        groups: [WatchGroup.defaultGroup],
+        selectedGroupId: WatchGroup.allId,
         valuations: {},
         loadingCodes: {},
         errors: {},
@@ -26,6 +30,8 @@ class WatchlistState {
       );
 
   final List<WatchFund> funds;
+  final List<WatchGroup> groups;
+  final String selectedGroupId;
   final Map<String, FundValuation> valuations;
   final Set<String> loadingCodes;
   final Map<String, String> errors;
@@ -49,12 +55,31 @@ class WatchlistState {
     return null;
   }
 
-  List<WatchFund> get visibleFunds => WatchlistUtil.sortedFunds(
-        funds: funds,
-        valuations: valuations,
-        sort: sort,
-        yesterdayChangePercents: yesterdayChangePercents,
-      );
+  WatchGroup? groupOf(String id) {
+    for (final g in groups) {
+      if (g.id == id) return g;
+    }
+    return null;
+  }
+
+  /// 当前 Tab 下的基金（再经排序）
+  List<WatchFund> get visibleFunds {
+    final filtered = selectedGroupId == WatchGroup.allId
+        ? funds
+        : funds.where((f) => f.groupId == selectedGroupId).toList();
+    return WatchlistUtil.sortedFunds(
+      funds: filtered,
+      valuations: valuations,
+      sort: sort,
+      yesterdayChangePercents: yesterdayChangePercents,
+    );
+  }
+
+  bool get canReorder => sort == WatchlistSort.manual && visibleFunds.length > 1;
+
+  /// 新增基金默认落入的分组（「全部」时写到默认组）
+  String get targetGroupIdForAdd =>
+      selectedGroupId == WatchGroup.allId ? WatchGroup.defaultId : selectedGroupId;
 
   double? get totalTodayRealtimePnl {
     double sum = 0;
@@ -103,6 +128,8 @@ class WatchlistState {
 
   WatchlistState copyWith({
     List<WatchFund>? funds,
+    List<WatchGroup>? groups,
+    String? selectedGroupId,
     Map<String, FundValuation>? valuations,
     Set<String>? loadingCodes,
     Map<String, String>? errors,
@@ -114,6 +141,8 @@ class WatchlistState {
   }) {
     return WatchlistState(
       funds: funds ?? this.funds,
+      groups: groups ?? this.groups,
+      selectedGroupId: selectedGroupId ?? this.selectedGroupId,
       valuations: valuations ?? this.valuations,
       loadingCodes: loadingCodes ?? this.loadingCodes,
       errors: errors ?? this.errors,

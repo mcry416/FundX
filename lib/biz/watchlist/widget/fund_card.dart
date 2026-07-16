@@ -16,6 +16,8 @@ class FundCard extends StatelessWidget {
     required this.onOpen,
     required this.onDelete,
     this.yesterdayChangePercent,
+    this.dragHandle,
+    this.onMoveToGroup,
   });
 
   final WatchFund fund;
@@ -26,6 +28,8 @@ class FundCard extends StatelessWidget {
   final VoidCallback onOpen;
   final Future<void> Function() onDelete;
   final double? yesterdayChangePercent;
+  final Widget? dragHandle;
+  final VoidCallback? onMoveToGroup;
 
   @override
   Widget build(BuildContext context) {
@@ -88,6 +92,10 @@ class FundCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               child: Row(
                 children: [
+                  if (dragHandle != null) ...[
+                    dragHandle!,
+                    const SizedBox(width: 4),
+                  ],
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -126,6 +134,13 @@ class FundCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (onMoveToGroup != null)
+                    IconButton(
+                      tooltip: '移动到分组',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: onMoveToGroup,
+                      icon: Icon(Icons.folder_outlined, size: 20, color: muted),
+                    ),
                   if (loading)
                     const SizedBox(
                       width: 22,

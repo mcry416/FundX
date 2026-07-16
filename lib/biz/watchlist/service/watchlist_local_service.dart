@@ -8,6 +8,76 @@ import '../db/watchlist_database.dart';
 class WatchlistLocalService {
   static const _kDisplayMode = 'watchlist_display_mode';
   static const _kSort = 'watchlist_sort';
+  static const _kSelectedGroup = 'watchlist_selected_group';
+
+  Future<List<WatchGroup>> loadGroups() async {
+    final db = await WatchlistDatabase.instance();
+    final rows = await db.query('watch_groups', orderBy: 'sort_index ASC, name ASC');
+    if (rows.isEmpty) {
+      await ensureDefaultGroup();
+      return const [WatchGroup.defaultGroup];
+    }
+    return rows.map(_groupFromRow).toList();
+  }
+
+  Future<void> ensureDefaultGroup() async {
+    final db = await WatchlistDatabase.instance();
+    final rows = await db.query(
+      'watch_groups',
+      where: 'id = ?',
+      whereArgs: [WatchGroup.defaultId],
+      limit: 1,
+    );
+    if (rows.isEmpty) {
+      await db.insert('watch_groups', {
+        'id': WatchGroup.defaultId,
+        'name': WatchGroup.defaultGroup.name,
+        'sort_index': 0,
+      });
+    }
+  }
+
+  Future<void> saveGroups(List<WatchGroup> groups) async {
+    final db = await WatchlistDatabase.instance();
+    await db.transaction((txn) async {
+      await txn.delete('watch_groups');
+      for (var i = 0; i < groups.length; i++) {
+        final g = groups[i];
+        await txn.insert('watch_groups', {
+          'id': g.id,
+          'name': g.name,
+          'sort_index': g.sortIndex != 0 ? g.sortIndex : i,
+        });
+      }
+    });
+  }
+
+  Future<void> upsertGroup(WatchGroup group) async {
+    final db = await WatchlistDatabase.instance();
+    await db.insert(
+      'watch_groups',
+      {
+        'id': group.id,
+        'name': group.name,
+        'sort_index': group.sortIndex,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> deleteGroup(String id) async {
+    if (id == WatchGroup.defaultId) return;
+    final db = await WatchlistDatabase.instance();
+    await db.transaction((txn) async {
+      await txn.update(
+        'watch_funds',
+        {'group_id': WatchGroup.defaultId},
+        where: 'group_id = ?',
+        whereArgs: [id],
+      );
+      await txn.delete('watch_groups', where: 'id = ?', whereArgs: [id]);
+    });
+  }
 
   Future<List<WatchFund>> loadFunds() async {
     final db = await WatchlistDatabase.instance();
@@ -27,6 +97,7 @@ class WatchlistLocalService {
           'position_amount': f.positionAmount,
           'cost_amount': f.costAmount,
           'sort_index': f.sortIndex != 0 ? f.sortIndex : i,
+          'group_id': f.groupId.isEmpty ? WatchGroup.defaultId : f.groupId,
         });
       }
     });
@@ -43,6 +114,7 @@ class WatchlistLocalService {
         'position_amount': fund.positionAmount,
         'cost_amount': fund.costAmount,
         'sort_index': fund.sortIndex,
+        'group_id': fund.groupId,
       },
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
@@ -77,6 +149,14 @@ class WatchlistLocalService {
     await _setPref(_kSort, sort.name);
   }
 
+  Future<String> loadSelectedGroupId() async {
+    return await _getPref(_kSelectedGroup) ?? WatchGroup.allId;
+  }
+
+  Future<void> saveSelectedGroupId(String id) async {
+    await _setPref(_kSelectedGroup, id);
+  }
+
   Future<String?> _getPref(String key) async {
     final db = await WatchlistDatabase.instance();
     final rows = await db.query(
@@ -104,6 +184,15 @@ class WatchlistLocalService {
       name: row['name']! as String,
       positionAmount: (row['position_amount'] as num?)?.toDouble(),
       costAmount: (row['cost_amount'] as num?)?.toDouble(),
+      sortIndex: (row['sort_index'] as int?) ?? 0,
+      groupId: (row['group_id'] as String?) ?? WatchGroup.defaultId,
+    );
+  }
+
+  WatchGroup _groupFromRow(Map<String, Object?> row) {
+    return WatchGroup(
+      id: row['id']! as String,
+      name: row['name']! as String,
       sortIndex: (row['sort_index'] as int?) ?? 0,
     );
   }
