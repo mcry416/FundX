@@ -17,29 +17,123 @@ import '../widget/fund_detail_tabs_header.dart';
 import '../widget/fund_holdings_section.dart';
 import '../widget/fund_quote_board.dart';
 
-class FundDetailPage extends ConsumerStatefulWidget {
-  const FundDetailPage({super.key, required this.fund});
+/// 基金详情。
+///
+/// - 传入 1 只：普通详情页
+/// - 传入多只：左右滑动切换（自选列表进详情时传当前可见列表）
+class FundDetailPage extends StatefulWidget {
+  FundDetailPage({
+    super.key,
+    required List<WatchFund> funds,
+    this.initialIndex = 0,
+  })  : assert(funds.isNotEmpty, 'funds 不能为空'),
+        assert(
+          initialIndex >= 0 && initialIndex < funds.length,
+          'initialIndex 越界',
+        ),
+        funds = List<WatchFund>.unmodifiable(funds);
 
-  final WatchFund fund;
+  /// 单只基金便捷入口
+  FundDetailPage.single(WatchFund fund, {Key? key})
+      : this(key: key, funds: [fund]);
+
+  final List<WatchFund> funds;
+  final int initialIndex;
 
   @override
-  ConsumerState<FundDetailPage> createState() => _FundDetailPageState();
+  State<FundDetailPage> createState() => _FundDetailPageState();
 }
 
-class _FundDetailPageState extends ConsumerState<FundDetailPage> {
-  /// 图表滑动预览；null 表示展示最新估值
-  NavPoint? _scrubPoint;
+class _FundDetailPageState extends State<FundDetailPage> {
+  late final PageController _pageController;
+  late int _index;
 
-  /// 进页第一帧只画报价板，下一帧再挂图表/列表，摊薄布局压力
+  bool get _swipeable => widget.funds.length > 1;
+
+  @override
+  void initState() {
+    super.initState();
+    _index = widget.initialIndex;
+    _pageController = PageController(initialPage: widget.initialIndex);
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_swipeable) {
+      return _FundDetailPane(
+        fund: widget.funds.first,
+        pageIndex: 0,
+        pageCount: 1,
+      );
+    }
+
+    return PageView.builder(
+      controller: _pageController,
+      itemCount: widget.funds.length,
+      allowImplicitScrolling: true,
+      onPageChanged: (i) => setState(() => _index = i),
+      itemBuilder: (context, i) {
+        return _FundDetailPane(
+          key: ValueKey(widget.funds[i].code),
+          fund: widget.funds[i],
+          pageIndex: i,
+          pageCount: widget.funds.length,
+          // 当前页与相邻页提前挂载重内容，滑动更顺
+          eagerMount: (i - _index).abs() <= 1,
+        );
+      },
+    );
+  }
+}
+
+class _FundDetailPane extends ConsumerStatefulWidget {
+  const _FundDetailPane({
+    super.key,
+    required this.fund,
+    required this.pageIndex,
+    required this.pageCount,
+    this.eagerMount = true,
+  });
+
+  final WatchFund fund;
+  final int pageIndex;
+  final int pageCount;
+  final bool eagerMount;
+
+  @override
+  ConsumerState<_FundDetailPane> createState() => _FundDetailPaneState();
+}
+
+class _FundDetailPaneState extends ConsumerState<_FundDetailPane> {
+  NavPoint? _scrubPoint;
   var _mountHeavy = false;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      setState(() => _mountHeavy = true);
-    });
+    if (widget.eagerMount) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        setState(() => _mountHeavy = true);
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _FundDetailPane oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.eagerMount && !_mountHeavy) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        setState(() => _mountHeavy = true);
+      });
+    }
   }
 
   Future<void> _editPosition(BuildContext context, WatchFund current) async {
@@ -64,7 +158,11 @@ class _FundDetailPageState extends ConsumerState<FundDetailPage> {
         );
   }
 
-  void _openAiChat(BuildContext context, WatchFund current, FundValuation? valuation) {
+  void _openAiChat(
+    BuildContext context,
+    WatchFund current,
+    FundValuation? valuation,
+  ) {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => AiChatPage(
@@ -95,11 +193,11 @@ class _FundDetailPageState extends ConsumerState<FundDetailPage> {
     final market = MarketColors.of(context);
 
     final scrub = _scrubPoint;
-    final trendPct = scrub?.changePercent ?? state.valuation?.estimatedChangePercent;
+    final trendPct =
+        scrub?.changePercent ?? state.valuation?.estimatedChangePercent;
     final isUp = trendPct == null ? true : trendPct >= 0;
-    final barColor = state.valuation == null && scrub == null
-        ? null
-        : market.trend(isUp);
+    final barColor =
+        state.valuation == null && scrub == null ? null : market.trend(isUp);
     final onBar = barColor == null ? null : market.onTrend;
 
     ref.listen(fundDetailProvider(fund.code).select((s) => s.period), (_, _) {
@@ -111,6 +209,7 @@ class _FundDetailPageState extends ConsumerState<FundDetailPage> {
     final showShell = state.valuation != null;
     final showFullScreenLoading = state.loading && !showShell;
     final showFullScreenError = state.error != null && !showShell;
+    final multi = widget.pageCount > 1;
 
     return Scaffold(
       appBar: AppBar(
@@ -124,15 +223,34 @@ class _FundDetailPageState extends ConsumerState<FundDetailPage> {
           children: [
             Text(
               watchFund.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: AppTextStyles.title(fontSize: 17, color: onBar),
             ),
-            Text(
-              watchFund.code,
-              style: AppTextStyles.code(
-                fontSize: 13,
-                color: onBar?.withValues(alpha: 0.85) ??
-                    Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+            Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    watchFund.code,
+                    style: AppTextStyles.code(
+                      fontSize: 13,
+                      color: onBar?.withValues(alpha: 0.85) ??
+                          Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                if (multi) ...[
+                  const SizedBox(width: 8),
+                  Text(
+                    '${widget.pageIndex + 1}/${widget.pageCount}',
+                    style: AppTextStyles.caption(
+                      fontSize: 12,
+                      color: onBar?.withValues(alpha: 0.85) ??
+                          Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ],
         ),
@@ -159,7 +277,9 @@ class _FundDetailPageState extends ConsumerState<FundDetailPage> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const StatusIllustration(kind: StatusIllustrationKind.error),
+                        const StatusIllustration(
+                          kind: StatusIllustrationKind.error,
+                        ),
                         const SizedBox(height: 16),
                         Text(state.error!, textAlign: TextAlign.center),
                         const SizedBox(height: 12),

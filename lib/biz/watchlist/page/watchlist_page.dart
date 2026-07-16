@@ -260,9 +260,14 @@ class _WatchlistPageState extends ConsumerState<WatchlistPage> {
                         displayMode: state.displayMode,
                         yesterdayChangePercent: state.yesterdayChangeOf(fund.code),
                         onOpen: () {
+                          final list = List<WatchFund>.from(visible);
+                          final i = list.indexWhere((f) => f.code == fund.code);
                           Navigator.of(context).push(
                             MaterialPageRoute(
-                              builder: (_) => FundDetailPage(fund: fund),
+                              builder: (_) => FundDetailPage(
+                                funds: list,
+                                initialIndex: i < 0 ? 0 : i,
+                              ),
                             ),
                           );
                         },
