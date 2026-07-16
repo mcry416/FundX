@@ -12,10 +12,10 @@ import '../../fund_detail/page/fund_detail_page.dart';
 import '../data/market_index_notifier.dart';
 import '../data/watchlist_notifier.dart';
 import '../util/watchlist_util.dart';
-import '../widget/add_fund_dialog.dart';
 import '../widget/fund_card.dart';
 import '../widget/market_index_marquee.dart';
 import '../widget/watchlist_empty.dart';
+import 'add_fund_page.dart';
 
 class WatchlistPage extends ConsumerStatefulWidget {
   const WatchlistPage({super.key, this.onOpenDrawer});
@@ -46,11 +46,10 @@ class _WatchlistPageState extends ConsumerState<WatchlistPage> {
   }
 
   Future<void> _addFund() async {
-    final code = await showDialog<String>(
-      context: context,
-      builder: (_) => const AddFundDialog(),
+    final code = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => const AddFundPage()),
     );
-    FundLog.i('UI add dialog result=$code');
+    FundLog.i('UI add page result=$code');
     if (code == null || !mounted) return;
 
     final messenger = ScaffoldMessenger.of(context);

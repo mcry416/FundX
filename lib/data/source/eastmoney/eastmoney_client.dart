@@ -103,4 +103,44 @@ class EastmoneyClient {
     );
     return FundParse.asJsonMap(res.data);
   }
+
+  /// 基金名称/代码/拼音联想：`FundSearchAPI.ashx?m=1&key=`
+  Future<Map<String, dynamic>?> fetchFundSuggest(String keyword) async {
+    final key = Uri.encodeQueryComponent(keyword.trim());
+    final url =
+        'https://fundsuggest.eastmoney.com/FundSearch/api/FundSearchAPI.ashx'
+        '?m=1&key=$key';
+    FundLog.i('eastmoney suggest GET $url');
+    final res = await _dio.get<dynamic>(
+      url,
+      options: Options(
+        responseType: ResponseType.plain,
+        headers: {'Referer': 'https://fund.eastmoney.com/'},
+      ),
+    );
+    final root = FundParse.asJsonMap(res.data);
+    final datas = root?['Datas'];
+    FundLog.i(
+      'eastmoney suggest status=${res.statusCode} '
+      'hits=${datas is List ? datas.length : 0}',
+    );
+    return root;
+  }
+
+  /// 全量基金代码表（本地模糊搜索兜底），约 2MB JS
+  Future<String> fetchFundCodeCatalogJs() async {
+    const url = 'https://fund.eastmoney.com/js/fundcode_search.js';
+    FundLog.i('eastmoney catalog GET $url');
+    final res = await _dio.get<List<int>>(
+      url,
+      options: Options(
+        responseType: ResponseType.bytes,
+        headers: {'Referer': 'https://fund.eastmoney.com/'},
+        receiveTimeout: const Duration(seconds: 45),
+      ),
+    );
+    final text = utf8.decode(res.data ?? const [], allowMalformed: true);
+    FundLog.i('eastmoney catalog bytes=${res.data?.length ?? 0}');
+    return text;
+  }
 }

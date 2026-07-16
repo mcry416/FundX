@@ -18,7 +18,7 @@ class WatchlistEmpty extends StatelessWidget {
             const StatusIllustration(kind: StatusIllustrationKind.empty),
             const SizedBox(height: 16),
             const Text(
-              '手动添加基金，查看实时估值与净值走势',
+              '搜索名称或输入代码，查看实时估值与净值走势',
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),

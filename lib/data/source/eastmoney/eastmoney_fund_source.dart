@@ -79,6 +79,72 @@ class EastmoneyFundSource implements ValuationSource {
     }
   }
 
+  /// 东财在线联想；失败返回空列表（由仓库走本地目录兜底）
+  Future<List<FundSearchHit>> suggestFunds(String keyword) async {
+    final q = keyword.trim();
+    if (q.isEmpty) return const [];
+    try {
+      final root = await _client.fetchFundSuggest(q);
+      if (root == null) return const [];
+      return EastmoneyMapper.toSearchHits(root);
+    } catch (e, st) {
+      FundLog.e('eastmoney suggest failed', error: e, stack: st);
+      return const [];
+    }
+  }
+
+  List<FundSearchHit>? _catalog;
+
+  /// 全量代码表（内存缓存）；首次会拉 ~2MB JS
+  Future<List<FundSearchHit>> loadCatalog({bool force = false}) async {
+    if (!force && _catalog != null) return _catalog!;
+    final js = await _client.fetchFundCodeCatalogJs();
+    final hits = EastmoneyMapper.toCatalogHits(js);
+    _catalog = hits;
+    FundLog.i('fund catalog loaded count=${hits.length}');
+    return hits;
+  }
+
+  /// 本地模糊搜索：代码前缀 / 名称包含 / 拼音前缀（不区分大小写）
+  Future<List<FundSearchHit>> searchCatalog(String keyword, {int limit = 30}) async {
+    final q = keyword.trim();
+    if (q.isEmpty) return const [];
+    final catalog = await loadCatalog();
+    final lower = q.toLowerCase();
+    final upper = q.toUpperCase();
+    final out = <FundSearchHit>[];
+
+    // 1) 代码前缀优先
+    for (final h in catalog) {
+      if (h.code.startsWith(q)) {
+        out.add(h);
+        if (out.length >= limit) return out;
+      }
+    }
+    final codes = out.map((e) => e.code).toSet();
+
+    // 2) 拼音缩写前缀
+    for (final h in catalog) {
+      if (codes.contains(h.code)) continue;
+      if (h.pinyin.toUpperCase().startsWith(upper)) {
+        out.add(h);
+        codes.add(h.code);
+        if (out.length >= limit) return out;
+      }
+    }
+
+    // 3) 名称包含
+    for (final h in catalog) {
+      if (codes.contains(h.code)) continue;
+      if (h.name.toLowerCase().contains(lower)) {
+        out.add(h);
+        codes.add(h.code);
+        if (out.length >= limit) return out;
+      }
+    }
+    return out;
+  }
+
   Future<List<FundHolding>> _enrichQuotes(List<FundHolding> items) async {
     if (items.isEmpty) return items;
     try {

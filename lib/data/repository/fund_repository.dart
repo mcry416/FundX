@@ -79,4 +79,29 @@ class FundRepository {
     if (points.isEmpty) return null;
     return points.last.changePercent;
   }
+
+  /// 搜索基金：优先东财在线联想，空结果或异常时走本地全量目录
+  Future<List<FundSearchHit>> searchFunds(String keyword) async {
+    final q = keyword.trim();
+    if (q.isEmpty) return const [];
+
+    try {
+      final online = await _eastmoney.suggestFunds(q);
+      if (online.isNotEmpty) {
+        FundLog.i('repository search online hits=${online.length} q=$q');
+        return online;
+      }
+    } catch (e, st) {
+      FundLog.e('repository search online failed', error: e, stack: st);
+    }
+
+    try {
+      final local = await _eastmoney.searchCatalog(q);
+      FundLog.i('repository search catalog hits=${local.length} q=$q');
+      return local;
+    } catch (e, st) {
+      FundLog.e('repository search catalog failed', error: e, stack: st);
+      return const [];
+    }
+  }
 }

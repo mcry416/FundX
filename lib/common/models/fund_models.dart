@@ -93,6 +93,25 @@ class FundHoldingsSnapshot {
   bool get isNotEmpty => items.isNotEmpty;
 }
 
+/// 基金搜索联想结果
+class FundSearchHit {
+  const FundSearchHit({
+    required this.code,
+    required this.name,
+    this.pinyin = '',
+    this.typeLabel = '',
+  });
+
+  final String code;
+  final String name;
+
+  /// 拼音缩写，如 YFDXFHYGP
+  final String pinyin;
+
+  /// 类型文案，如 混合型-偏股 / 基金
+  final String typeLabel;
+}
+
 /// 图表周期
 enum ChartPeriod {
   intraday('分时'),

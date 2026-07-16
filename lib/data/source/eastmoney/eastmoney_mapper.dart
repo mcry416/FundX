@@ -139,4 +139,59 @@ class EastmoneyMapper {
     }
     return points;
   }
+
+  /// 东财联想：只保留基金（CATEGORY=700），去掉指数等
+  static List<FundSearchHit> toSearchHits(Map<String, dynamic> root) {
+    final list = root['Datas'];
+    if (list is! List) return const [];
+    final hits = <FundSearchHit>[];
+    final seen = <String>{};
+    for (final item in list) {
+      if (item is! Map) continue;
+      final category = item['CATEGORY'];
+      final categoryDesc = item['CATEGORYDESC']?.toString() ?? '';
+      final isFund = category == 700 || categoryDesc == '基金';
+      if (!isFund) continue;
+
+      final code = (item['CODE'] ?? item['_id'])?.toString().trim() ?? '';
+      if (!RegExp(r'^\d{6}$').hasMatch(code) || !seen.add(code)) continue;
+
+      final name = (item['NAME'] as String?)?.trim() ?? code;
+      final pinyin = (item['JP'] as String?)?.trim() ?? '';
+      var typeLabel = categoryDesc;
+      final base = item['FundBaseInfo'];
+      if (base is Map) {
+        final ftype = base['FTYPE']?.toString().trim();
+        if (ftype != null && ftype.isNotEmpty) typeLabel = ftype;
+      }
+      hits.add(
+        FundSearchHit(
+          code: code,
+          name: name,
+          pinyin: pinyin,
+          typeLabel: typeLabel,
+        ),
+      );
+    }
+    return hits;
+  }
+
+  /// 解析 `fundcode_search.js`：`["代码","拼音","名称","类型","全拼"]`
+  static List<FundSearchHit> toCatalogHits(String js) {
+    final re = RegExp(
+      r'\["(\d{6})","([^"]*)","([^"]*)","([^"]*)","([^"]*)"\]',
+    );
+    final hits = <FundSearchHit>[];
+    for (final m in re.allMatches(js)) {
+      hits.add(
+        FundSearchHit(
+          code: m.group(1)!,
+          pinyin: m.group(2) ?? '',
+          name: m.group(3) ?? m.group(1)!,
+          typeLabel: m.group(4) ?? '',
+        ),
+      );
+    }
+    return hits;
+  }
 }
