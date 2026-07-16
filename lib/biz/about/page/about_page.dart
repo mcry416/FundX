@@ -34,7 +34,7 @@ class AboutPage extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            '版本 1.0.0',
+            '版本 1.0.1',
             textAlign: TextAlign.center,
             style: AppTextStyles.caption(color: muted),
           ),
